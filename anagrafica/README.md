@@ -32,13 +32,16 @@ doppioni, dati mancanti, dati errati.
 5. **Salva il riepilogo su Google Drive**: carica `output/Riepilogo_<data>.html` (generato dallo
    script, senza dati personali) con `create_file`, `contentMimeType: text/html`, titolo
    "Riepilogo controllo anagrafica <data>", nella cartella "Controllo anagrafica Snoots"
-   (id `1lL2d-lu026w4VPWQrMLrzJnPVE6GCl45`). Diventa un documento Google. L'Excel non va su
-   Drive: è troppo grande per il connettore e lo salva l'utente.
+   (id `1lL2d-lu026w4VPWQrMLrzJnPVE6GCl45`). Diventa un documento Google. Carica nella stessa
+   cartella anche `Controllo_Anagrafica_<data>.xlsx` con `create_file`, `contentMimeType`
+   `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
+   `disableConversionToGoogleType: true` e `base64Content` come riferimento al file
+   (`sha256:<sha256 del file>:<percorso assoluto>`, mai il base64 scritto a mano); verifica che
+   `fileSize` coincida con la dimensione locale.
 6. Copia `output/dashboard_data.json` in `output/controlli/<data>.json`: il prossimo controllo lo
    confronta con questo per dire chi è entrato o uscito da doppioni e dormienti. Per ricalcolare
    un controllo passato: `--data AAAA-MM-GG`.
-7. Invia l'Excel all'utente in chat, ricordandogli di trascinarlo nella stessa cartella di Drive,
-   e riassumi le variazioni rispetto al controllo precedente.
+7. Invia l'Excel all'utente anche in chat e riassumi le variazioni rispetto al controllo precedente.
 
 `output/` è in `.gitignore`: contiene dati personali e non va mai committato.
 
