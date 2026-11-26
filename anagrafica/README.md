@@ -17,7 +17,11 @@ doppioni, dati mancanti, dati errati.
    controllo, e verifica che gli `_id` unici siano pari a `totalDocs`.
 2. **Recupera lo storico**: scarica dalla dashboard il file `storico.json` attuale
    e mettilo come `storico` in `output/dashboard_data.json`, così il nuovo controllo
-   si aggiunge ai precedenti invece di ripartire da zero.
+   si aggiunge ai precedenti invece di ripartire da zero. Se l'ambiente è stato ricreato e
+   `output/` non c'è più, scarica gli asset correnti dei dataset con Artifact `read` e `path`
+   uguale all'id dell'asset (lo si legge nel `url` dei documenti `datasets/*`): `storico` per lo
+   storico, e `dormienti`, `doppioni_*`, `problemi_*` per il confronto con il controllo precedente.
+   Controlla che lo sha256 coincida con quello del caricamento.
 3. **Lancia il controllo**:
    ```
    python3 anagrafica/controllo_anagrafica.py --input <cartella_json> --out anagrafica/output
