@@ -643,6 +643,165 @@ def find_patient_duplicates(P, cust_group_of):
     return groups
 
 
+# ---------------------------------------------------------------- correzioni per Claude nel browser
+
+SESSO_IT = {"male": "Maschio", "female": "Femmina"}
+PRIO_ORDER = {"Alta": 0, "Media": 1, "Bassa": 2}
+
+
+def build_corrections(C, P, cust_issues, pet_issues, dup_groups, pet_dups, pets_by_owner, last_inv):
+    """Elenco di correzioni da eseguire in Snoots, una per riga.
+    Conferma "No": il valore nuovo è certo e si può applicare direttamente.
+    Conferma "Sì": serve una persona (unioni, eliminazioni, dati da chiedere al cliente)."""
+    rows = []
+
+    def add(prio, tipo, ent, rec, campo, attuale, nuovo, azione, conferma, motivo):
+        if ent == "Cliente":
+            codice, nome = rec["number"], cust_label(rec)
+        else:
+            codice, nome = rec["number"], f"{rec.get('name') or ''} (di {cust_label(C.get((rec.get('owner') or {}).get('_id')) or rec.get('owner') or {})})"
+        rows.append([prio, tipo, ent, codice, nome, campo, attuale, nuovo, azione, conferma, motivo])
+
+    # --- nome e cognome scambiati (verificato col codice fiscale)
+    for c, cat, _, campo, _ in cust_issues:
+        if campo == "Nome/Cognome" and cat == "Dato errato":
+            add("Alta", "Scambia nome e cognome", "Cliente", c, "Nome e Cognome",
+                f"Nome: {c.get('firstName')} / Cognome: {c.get('lastName')}",
+                f"Nome: {c.get('lastName')} / Cognome: {c.get('firstName')}",
+                "Apri la scheda cliente, scrivi nel campo Nome il valore attuale del Cognome e viceversa, salva.",
+                "No", "Il codice fiscale corrisponde a nome e cognome invertiti.")
+
+    # --- sesso del cliente ricavato dal codice fiscale (solo CF valido e coerente con nome/cognome)
+    for c in C.values():
+        ssn = (c.get("ssn") or "").strip().upper()
+        if c.get("type") != "individual" or len(ssn) != 16:
+            continue
+        prob, sex, _ = cf_info(ssn)
+        if prob or ssn[:6] != cf_surname_code(c.get("lastName")) + cf_name_code(c.get("firstName")):
+            continue
+        g = c.get("gender")
+        if g in ("male", "female") and g == sex:
+            continue
+        add("Media", "Imposta sesso dal codice fiscale", "Cliente", c, "Sesso",
+            SESSO_IT.get(g, "vuoto"), SESSO_IT[sex],
+            f"Apri la scheda cliente, imposta il campo Sesso su {SESSO_IT[sex]}, salva.",
+            "No", "Ricavato dal codice fiscale, che corrisponde a nome e cognome.")
+
+    # --- CAP e provincia ricavati dalla città (solo città con un solo CAP nell'anagrafica)
+    by_city = collections.defaultdict(collections.Counter)
+    for c in C.values():
+        _, city, zipc, prov = addr(c)
+        if city and re.fullmatch(r"\d{5}", zipc or "") and re.fullmatch(r"[A-Za-z]{2}", prov or ""):
+            by_city[norm_name(city)][(zipc, prov.upper())] += 1
+    city_ref = {}
+    for city, cnt in by_city.items():
+        (zp, n), total = cnt.most_common(1)[0], sum(cnt.values())
+        if total >= 5 and n / total >= 0.95:
+            city_ref[city] = zp
+    for c in C.values():
+        _, city, zipc, prov = addr(c)
+        ref = city_ref.get(norm_name(city)) if city else None
+        if not ref or (zipc and prov):
+            continue
+        if not zipc:
+            add("Bassa", "Completa CAP", "Cliente", c, "CAP", "vuoto", ref[0],
+                f"Apri la scheda cliente, nell'indirizzo scrivi CAP {ref[0]}, salva.", "No",
+                f"Tutti i clienti di {city} in anagrafica hanno CAP {ref[0]}.")
+        if not prov:
+            add("Bassa", "Completa provincia", "Cliente", c, "Provincia", "vuoto", ref[1],
+                f"Apri la scheda cliente, nell'indirizzo imposta la provincia {ref[1]}, salva.", "No",
+                f"Tutti i clienti di {city} in anagrafica sono in provincia di {ref[1]}.")
+
+    # --- doppioni clienti: si tiene la scheda con fatture e animali (le fatture di solito non si spostano)
+    def completeness(cid):
+        c = C[cid]
+        return (last_inv.get(cid, ""), len(pets_by_owner.get(cid, [])), bool(c.get("ssn")), bool(c.get("phone")),
+                bool(c.get("email")), c["number"])
+    for gi, g in enumerate(dup_groups, 1):
+        keep = max(g["members"], key=completeness)
+        for m in g["members"]:
+            if m == keep:
+                continue
+            c = C[m]
+            empty = not (c.get("ssn") or c.get("phone") or c.get("email") or pets_by_owner.get(m) or last_inv.get(m))
+            add("Alta" if g["level"] == "Alta" else "Media",
+                "Elimina scheda vuota doppia" if empty else "Unisci scheda doppia", "Cliente", c, "Intera scheda",
+                f"Doppione di {C[keep]['number']} ({cust_label(C[keep])})",
+                f"Tenere solo {C[keep]['number']}",
+                (f"Verifica che {c['number']} non abbia animali, fatture o appuntamenti; se è vuota eliminala o archiviala."
+                 if empty else
+                 f"Confronta {c['number']} con {C[keep]['number']}. Se sono la stessa persona, copia su {C[keep]['number']} "
+                 f"i dati che mancano (CF, telefono, email, indirizzo), sposta gli animali di {c['number']} su "
+                 f"{C[keep]['number']} e archivia {c['number']}. Le fatture non vanno spostate."),
+                "Sì", f"Gruppo C{gi}, confidenza {g['level'].lower()}: " + "; ".join(g["reasons"]))
+
+    # --- doppioni animali
+    for gi, g in enumerate(pet_dups, 1):
+        members = sorted(g["members"], key=lambda x: (not P[x].get("microchip"), P[x]["createdAt"]))
+        keep = members[0]
+        for m in members[1:]:
+            add("Media", "Verifica animale doppio", "Animale", P[m], "Intera scheda",
+                f"Simile a {P[keep]['number']} ({P[keep].get('name')})", f"Tenere solo {P[keep]['number']} se è lo stesso animale",
+                f"Confronta {P[m]['number']} con {P[keep]['number']}. Se è lo stesso animale, sposta cartella clinica e "
+                f"dati su {P[keep]['number']} e archivia {P[m]['number']}. Se sono animali diversi con lo stesso microchip, "
+                "uno dei due microchip è sbagliato: va controllato col lettore.",
+                "Sì", f"Gruppo A{gi}: " + "; ".join(g["reasons"]))
+
+    # --- dati da verificare con una persona
+    for c, cat, _, campo, det in cust_issues:
+        if cat != "Dato errato":
+            continue
+        if campo == "Email":
+            add("Media", "Verifica email", "Cliente", c, "Email", c.get("email") or "", "Da chiedere al cliente",
+                "Non modificare: segnala l'email da verificare con il cliente.", "Sì", det)
+        elif campo in ("Telefono", "Telefono alternativo"):
+            add("Media", "Verifica telefono", "Cliente", c, campo, c.get("phone") or "", "Da chiedere al cliente",
+                "Non modificare: segnala il numero da verificare con il cliente.", "Sì", det)
+        elif campo == "Tipo cliente":
+            add("Media", "Verifica tipo cliente", "Cliente", c, "Tipo cliente", c.get("type"), "Da decidere",
+                "Non modificare: chiedi a una persona se è un privato o un'azienda.", "Sì", det)
+        elif campo == "Codice fiscale" and "CF di un'altra persona" in det:
+            add("Media", "Verifica codice fiscale", "Cliente", c, "Codice fiscale", c.get("ssn") or "",
+                "Da chiedere al cliente", "Non modificare: il CF sembra di un'altra persona, va verificato.", "Sì", det)
+
+    # --- pulizie di massa (meglio farle fare in blocco al supporto Snoots)
+    for c in C.values():
+        street = addr(c)[0]
+        if street.rstrip().endswith(","):
+            add("Bassa", "Togli virgola finale dall'indirizzo", "Cliente", c, "Indirizzo (via)", street,
+                street.rstrip().rstrip(",").rstrip() or "vuoto",
+                "Apri la scheda cliente, togli la virgola alla fine della via (se resta solo la virgola, lascia il campo "
+                "vuoto), salva.", "No",
+                "Residuo dell'importazione. Se possibile chiedere la correzione in blocco al supporto Snoots.")
+    for p in P.values():
+        breed, where = pet_breed(p)
+        if where == "solo nelle note":
+            add("Bassa", "Copia razza dalle note", "Animale", p, "Razza", "vuoto (nelle note: " + breed + ")", breed,
+                f"Apri la scheda dell'animale e scegli nel campo Razza la voce corrispondente a '{breed}'. "
+                "Se nell'elenco non c'è una voce chiaramente uguale, non scegliere nulla e scrivilo nell'esito.",
+                "No", "La razza è scritta solo nelle note. Se possibile chiedere la correzione in blocco al supporto Snoots.")
+
+    rows.sort(key=lambda r: (PRIO_ORDER[r[0]], r[9] == "Sì", r[1], r[3]))
+    return rows
+
+
+CORR_HEAD = ["N.", "Priorità", "Tipo di correzione", "Entità", "Codice", "Nome", "Campo", "Valore attuale",
+             "Valore nuovo", "Cosa fare", "Serve conferma", "Motivo", "Fatto (Sì/No)", "Esito / note"]
+
+CORR_ISTRUZIONI = [
+    "Istruzioni per Claude nel browser (gestionale Snoots)",
+    "1. Lavora una riga alla volta, dall'alto. Cerca la scheda in Snoots per Codice (CT-… per i clienti, PT-… per gli animali) "
+    "e controlla che il Nome corrisponda prima di modificare.",
+    "2. Righe con 'Serve conferma' = No: applica il Valore nuovo nel Campo indicato e salva. Se il valore attuale in Snoots è "
+    "diverso dal Valore attuale della riga, non modificare e scrivilo nell'esito.",
+    "3. Righe con 'Serve conferma' = Sì: non unire, eliminare o modificare nulla senza il via libera esplicito di una persona. "
+    "Prepara la verifica e chiedi conferma.",
+    "4. Dopo ogni riga scrivi Sì o No in 'Fatto' e una breve nota in 'Esito / note'. Non toccare altri campi della scheda.",
+    "5. Le righe 'Togli virgola finale dall'indirizzo' e 'Copia razza dalle note' sono migliaia: falle solo se ti viene "
+    "chiesto esplicitamente. È meglio chiederne la correzione in blocco al supporto Snoots.",
+]
+
+
 # ---------------------------------------------------------------- Excel
 
 HEAD_FILL = PatternFill("solid", fgColor="1F4E78")
@@ -866,8 +1025,40 @@ def build(input_dir, out_dir):
         sistemici.append(("Sterilizzazione da verificare",
                           f"{ster_f} animali importati su {len(imported)} risultano 'non sterilizzati': "
                           "probabile valore predefinito dell'importazione."))
+    corrections = build_corrections(C, P, cust_issues, pet_issues, dup_groups, pet_dups, pets_by_owner, last_inv)
+    wsc = wb.create_sheet("Correzioni da fare", 1)
+    for i, line in enumerate(CORR_ISTRUZIONI, 1):
+        cell = wsc.cell(row=i, column=1, value=line)
+        cell.font = Font(bold=(i == 1), size=13 if i == 1 else 11)
+        wsc.merge_cells(start_row=i, start_column=1, end_row=i, end_column=len(CORR_HEAD))
+    head = len(CORR_ISTRUZIONI) + 2
+    for col, h in enumerate(CORR_HEAD, 1):
+        cell = wsc.cell(row=head, column=col, value=h)
+        cell.fill, cell.font = HEAD_FILL, HEAD_FONT
+        cell.alignment = Alignment(wrap_text=True, vertical="center")
+    for n, row in enumerate(corrections, 1):
+        for col, v in enumerate([n] + row + ["", ""], 1):
+            cell = wsc.cell(row=head + n, column=col, value=v)
+            if col in (10, 12):
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+        wsc.cell(row=head + n, column=2).fill = LEVEL_FILL[row[0]]
+        if row[9] == "Sì":
+            wsc.cell(row=head + n, column=11).font = Font(bold=True, color="C00000")
+    widths = [6, 9, 30, 9, 11, 30, 16, 32, 28, 60, 10, 50, 10, 30]
+    for col, w in enumerate(widths, 1):
+        wsc.column_dimensions[get_column_letter(col)].width = w
+    wsc.freeze_panes = wsc.cell(row=head + 1, column=1)
+    wsc.auto_filter.ref = f"A{head}:{get_column_letter(len(CORR_HEAD))}{head + len(corrections)}"
+    corr_count = collections.Counter((r[1], r[9]) for r in corrections)
+
     ws = wb["Riepilogo"]
     r = ws.max_row + 2
+    ws.cell(row=r, column=1, value="Correzioni da fare (foglio dedicato)").font = Font(bold=True, size=12)
+    for (tipo, conf), n in sorted(corr_count.items(), key=lambda x: (x[0][1], -x[1])):
+        r += 1
+        ws.cell(row=r, column=1, value=f"{tipo}{' (serve conferma)' if conf == 'Sì' else ''}")
+        ws.cell(row=r, column=2, value=n)
+    r += 2
     ws.cell(row=r, column=1, value="Problemi sistematici (dovuti all'importazione)").font = Font(bold=True, size=12)
     for t, d in sistemici:
         r += 1

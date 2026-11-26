@@ -78,5 +78,11 @@ doppioni, dati mancanti, dati errati.
   plausibile), sesso, microchip (obbligatorio per i cani, 15 cifre), sterilizzazione, razza,
   data di decesso, proprietario inesistente.
 
+**Correzioni da fare** (foglio dedicato, secondo dopo il Riepilogo): una riga per correzione, pensata
+per Claude nel browser che lavora in Snoots. Colonna "Serve conferma": "No" quando il valore nuovo è certo
+(nome/cognome scambiati verificati col CF, sesso dal CF, CAP e provincia dalla città, virgola finale,
+razza dalle note); "Sì" per unioni di doppioni, schede vuote da eliminare, email/telefoni/CF da
+verificare. Nei doppioni si tiene la scheda con fatture e animali.
+
 **Problemi sistematici**: valori predefiniti messi dall'importazione (sesso, sterilizzazione),
 razza solo nelle note, indirizzi con virgola finale, consenso marketing impostato a sì per tutti.
