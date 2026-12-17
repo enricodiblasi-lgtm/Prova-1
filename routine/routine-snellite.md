@@ -3,6 +3,9 @@
 Da 7 routine a 4. Ogni testo qui sotto va incollato in un'attività programmata dell'app desktop Claude (Cowork), al posto delle vecchie.
 Il blocco **REGOLE COMUNI** va messo in testa a tutte e quattro, uguale.
 
+Orari: la serale prende il posto delle routine delle 20:00, 20:01 e 20:20 (si tiene quella delle 20:00);
+quella del sabato prende il posto delle routine delle 14:30 e 18:01 (si tiene quella delle 18:01).
+
 Vecchie routine da disattivare dopo aver creato le nuove:
 - KPI giornalieri, Giornale di Cassa e Analisi giornaliera: sostituite dalla **1. Serale**.
 - Performance settimanale e Andamento settimanale clienti: sostituite dalla **2. Sabato**.
@@ -34,7 +37,7 @@ REGOLE COMUNI — Clinica Veterinaria Di Blasi S.r.l.s.
 
 ---
 
-## 1. Serale — lunedì→sabato alle 20:30
+## 1. Serale — lunedì→sabato alle 20:00
 
 ```
 [REGOLE COMUNI]
@@ -47,7 +50,7 @@ Esecuzione automatica: invia senza chiedere conferma.
 
 ---
 
-## 2. Sabato — alle 18:05
+## 2. Sabato — alle 18:01
 
 ```
 [REGOLE COMUNI]
