@@ -4,7 +4,7 @@ Da 7 routine a 4. Ogni testo qui sotto va incollato in un'attività programmata 
 Il blocco **REGOLE COMUNI** va messo in testa a tutte e quattro, uguale.
 
 Orari: la serale prende il posto delle routine delle 20:00, 20:01 e 20:20 (si tiene quella delle 20:00);
-quella del sabato prende il posto delle routine delle 14:30 e 18:01 (si tiene quella delle 18:01).
+quella del sabato prende il posto delle routine delle 14:30 e 18:01 (se ne tiene una e la si sposta alle 19:30).
 
 Vecchie routine da disattivare dopo aver creato le nuove:
 - KPI giornalieri, Giornale di Cassa e Analisi giornaliera: sostituite dalla **1. Serale**.
@@ -50,7 +50,7 @@ Esecuzione automatica: invia senza chiedere conferma.
 
 ---
 
-## 2. Sabato — alle 18:01
+## 2. Sabato — alle 19:30
 
 ```
 [REGOLE COMUNI]
