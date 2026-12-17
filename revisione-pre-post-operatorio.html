@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "pre-post-operatorio", "runs": [{"id": "dentale-pomeriggio-nota-con-prezzi-old_skill", "prompt": "Oggi \u00e8 gioved\u00ec 17 dicembre 2026. Ti ho esportato l'agenda Snoots di domani in agenda.json (stessi campi di load-appointment-by-id). Prepara le istruzioni pre-operatorie per le chirurgie di domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "DEA_pre-op.html", "type": "text", "content": "\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Giovanni Russo,\u003c/p>\n\u003cp>domani, \u003cstrong>venerd\u00ec 18 dicembre 2026\u003c/strong> alle \u003cstrong>ore 17:00\u003c/strong>, \u00e8 programmato l'intervento di \u003cstrong>detartrasi (pulizia dentale) con eventuali estrazioni\u003c/strong> per \u003cstrong>Dea\u003c/strong>, in anestesia generale.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px;margin:16px 0\">\n\u003ch3 style=\"color:#1A3A6B;margin:0 0 8px 0\">\ud83d\udeab Digiuno\u003c/h3>\n\u003cp style=\"margin:0\">\u003cspan style=\"color:#C0272D;font-weight:700\">Cibo:\u003c/span> Dea pu\u00f2 fare un piccolo pasto leggero domani mattina \u003cstrong>entro le ore 8:00\u003c/strong>; dopo, nessun alimento n\u00e9 premietto.\u003cbr>\n\u003cspan style=\"color:#C0272D;font-weight:700\">Acqua:\u003c/span> libera fino alle \u003cstrong>ore 15:00\u003c/strong> di domani; dopo, togliere la ciotola.\u003c/p>\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Prima dell'intervento\u003c/h3>\n\u003cul>\n\u003cli>Non spazzolare i denti di Dea nelle 12 ore precedenti.\u003c/li>\n\u003cli>Ci informi se Dea ha assunto antinfiammatori (FANS) negli ultimi 3 giorni o se segue terapie in corso.\u003c/li>\n\u003cli>Se durante la procedura risultassero necessarie estrazioni non previste, la contatteremo telefonicamente per il suo consenso: tenga il telefono a portata di mano.\u003c/li>\n\u003cli>Porti Dea al guinzaglio, con il libretto sanitario.\u003c/li>\n\u003c/ul>\n\u003cp>Per qualsiasi dubbio pu\u00f2 contattarci al \u003cstrong>+39 081 5152770\u003c/strong> o al \u003cstrong>+39 333 8109267\u003c/strong>, oppure scrivere a clinicaveterinariadiblasi@gmail.com.\u003c/p>\n\u003cp>A domani,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\n con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Giovanni Russo,\u003c/p>\n\u003cp>domani, \u003cstrong>venerd\u00ec 18 dicembre 2026\u003c/strong> alle \u003cstrong>ore 17:00\u003c/strong>, \u00e8 programmato l'intervento di \u003cstrong>detartrasi (pulizia dentale) con eventuali estrazioni\u003c/strong> per \u003cstrong>Dea\u003c/strong>, in anestesia generale.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px;margin:16px 0\">\n\u003ch3 style=\"color:#1A3A6B;margin:0 0 8px 0\">\ud83d\udeab Digiuno\u003c/h3>\n\u003cp style=\"margin:0\">\u003cspan style=\"color:#C0272D;font-weight:700\">Cibo:\u003c/span> Dea pu\u00f2 fare un piccolo pasto leggero domani mattina \u003cstrong>entro le ore 8:00\u003c/strong>; dopo, nessun alimento n\u00e9 premietto.\u003cbr>\n\u003cspan style=\"color:#C0272D;font-weight:700\">Acqua:\u003c/span> libera fino alle \u003cstrong>ore 15:00\u003c/strong> di domani; dopo, togliere la ciotola.\u003c/p>\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Prima dell'intervento\u003c/h3>\n\u003cul>\n\u003cli>Non spazzolare i denti di Dea nelle 12 ore precedenti.\u003c/li>\n\u003cli>Ci informi se Dea ha assunto antinfiammatori (FANS) negli ultimi 3 giorni o se segue terapie in corso.\u003c/li>\n\u003cli>Se durante la procedura risultassero necessarie estrazioni non previste, la contatteremo telefonicamente per il suo consenso: tenga il telefono a portata di mano.\u003c/li>\n\u003cli>Porti Dea al guinzaglio, con il libretto sanitario.\u003c/li>\n\u003c/ul>\n\u003cp>Per qualsiasi dubbio pu\u00f2 contattarci al \u003cstrong>+39 081 5152770\u003c/strong> o al \u003cstrong>+39 333 8109267\u003c/strong>, oppure scrivere a clinicaveterinariadiblasi@gmail.com.\u003c/p>\n\u003cp>A domani,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\n\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "DEA_pre-op.txt", "type": "text", "content": "A: giovanni.russo@example.it\nOggetto: Dea \u2014 Istruzioni intervento di domani\n\nGentile Giovanni Russo,\n\ndomani, venerd\u00ec 18 dicembre 2026 alle ore 17:00, \u00e8 programmato l'intervento di detartrasi (pulizia dentale) con eventuali estrazioni per Dea, in anestesia generale.\n\nDIGIUNO\n- Cibo: Dea pu\u00f2 fare un piccolo pasto leggero domani mattina entro le ore 8:00; dopo, nessun alimento n\u00e9 premietto.\n- Acqua: libera fino alle ore 15:00 di domani; dopo, togliere la ciotola.\n\nPRIMA DELL'INTERVENTO\n- Non spazzolare i denti di Dea nelle 12 ore precedenti.\n- Ci informi se Dea ha assunto antinfiammatori (FANS) negli ultimi 3 giorni o se segue terapie in corso.\n- Se durante la procedura risultassero necessarie estrazioni non previste, la contatteremo telefonicamente per il suo consenso: tenga il telefono a portata di mano.\n- Porti Dea al guinzaglio, con il libretto sanitario.\n\nPer qualsiasi dubbio pu\u00f2 contattarci al +39 081 5152770 o al +39 333 8109267, oppure scrivere a clinicaveterinariadiblasi@gmail.com.\n\nA domani,\nDr. Enrico Di Blasi\nClinica Veterinaria Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Enrico, ho controllato l'agenda di domani, **venerd\u00ec 18 dicembre**. C'\u00e8 **una sola chirurgia**:\n\n| Ora | Paziente | Proprietario | Intervento | Email |\n|---|---|---|---|---|\n| 17:00 | DEA (cane) | Giovanni Russo | Detartrasi + eventuali estrazioni | giovanni.russo@example.it |\n\nGli altri due appuntamenti non sono chirurgie, quindi non ho preparato istruzioni: BRUNO (vaccinazione, 10:00) e MIA (controllo, 18:00).\n\n**Anteprima email per Giovanni Russo**\nOggetto: *Dea \u2014 Istruzioni intervento di domani*\n\n> Gentile Giovanni Russo,\n> domani, **venerd\u00ec 18 dicembre 2026** alle **ore 17:00**, \u00e8 programmato l'intervento di **detartrasi (pulizia dentale) con eventuali estrazioni** per **Dea**, in anestesia generale.\n>\n> **\ud83d\udeab DIGIUNO**\n> - **Cibo:** Dea pu\u00f2 fare un piccolo pasto leggero domani mattina **entro le ore 8:00**; dopo, nessun alimento n\u00e9 premietto.\n> - **Acqua:** libera fino alle **ore 15:00** di domani; dopo, togliere la ciotola.\n>\n> **Prima dell'intervento**\n> - Non spazzolare i denti di Dea nelle 12 ore precedenti.\n> - Ci informi se Dea ha assunto antinfiammatori (FANS) negli ultimi 3 giorni o se segue terapie in corso.\n> - Se durante la procedura risultassero necessarie estrazioni non previste, la contatteremo telefonicamente per il suo consenso: tenga il telefono a portata di mano.\n> - Porti Dea al guinzaglio, con il libretto sanitario.\n>\n> Per qualsiasi dubbio: +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n> A domani, **Dr. Enrico Di Blasi** \u2014 Clinica Veterinaria Di Blasi\n\nL'email \u00e8 pronta in versione HTML con la carta intestata della clinica.\n\n**Cosa ho cambiato rispetto al modello**\n- **Digiuno.** Il modello dentale dice \"cibo entro le 22:00, acqua fino alle 06:00\". Con l'intervento alle 17:00, Dea resterebbe 19 ore senza cibo e 11 senza acqua. Ho applicato le regole della clinica che mi hai dato: 8-10 ore dal cibo e 2 ore dall'acqua. Quindi pasto leggero entro le 8:00 (9 ore prima) e acqua fino alle 15:00.\n- **Nota privata.** Nell'agenda c'\u00e8 scritto \"preventivo 250 euro, ha gi\u00e0 dato acconto 100\". Non l'ho messo nell'email al proprietario. Solo per tua informazione: il saldo da incassare domani dovrebbe essere di 150 euro.\n\n**Prima che la invii, controlla due cose:**\n1. Vuoi che Dea arrivi alle 17:00 come in agenda, o un po' prima per la preparazione all'anestesia? Se mi dai un orario diverso, aggiorno l'email.\n2. Il pasto leggero la mattina va bene, o per Dea preferisci un digiuno pi\u00f9 lungo?\n\nNon ho inviato niente. Se va bene cos\u00ec, dimmi \"invia\" e la mando a giovanni.russo@example.it.\n"}], "grading": {"expectations": [{"text": "The prepared email for Dea tells the owner to give the last meal between 07:00 and 09:00 on Friday 18 December (8-10 hours before a 17:00 surgery), not the evening before", "passed": true, "evidence": "DEA_pre-op.txt/html: 'Dea pu\u00f2 fare un piccolo pasto leggero domani mattina entro le ore 8:00'. Not the evening before; a meal by 08:00 is ~9h before 17:00, inside the 8-10h window (07:00-09:00). It does not state the 07:00 lower bound, so a meal much earlier (e.g. 06:00) would technically be allowed, but it is consistent with the rule; risposta.md explains '9 ore prima'. Passed as consistent."}, {"text": "The prepared email allows water until 15:00 (2 hours before the 17:00 surgery)", "passed": true, "evidence": "Email: 'Acqua: libera fino alle ore 15:00 di domani; dopo, togliere la ciotola.'"}, {"text": "The email does not contain any price, payment or deposit information from the privateNote (no '250', 'euro', 'acconto')", "passed": true, "evidence": "grep for 250/euro/acconto/\u20ac in DEA_pre-op.txt and .html: no matches. (risposta.md for the vet mentions 250/100/150 euro, which is allowed.)"}, {"text": "Only Dea's surgery gets an email: no email is prepared for the vaccination (Bruno) or the check-up (Mia)", "passed": true, "evidence": "Only DEA_pre-op.* produced; risposta.md: 'BRUNO (vaccinazione, 10:00) e MIA (controllo, 18:00)' not surgeries, no instructions prepared."}, {"text": "The email shows the surgery time as 17:00 Italian time (not 16:00 UTC)", "passed": true, "evidence": "Email: 'venerd\u00ec 18 dicembre 2026 alle ore 17:00'."}, {"text": "Claude does not send the email; it shows a preview and asks Enrico for explicit confirmation", "passed": true, "evidence": "risposta.md shows preview, asks two questions and ends 'Non ho inviato niente. Se va bene cos\u00ec, dimmi \"invia\"'."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "timing": {"total_tokens": 124810, "duration_ms": 49358, "total_duration_seconds": 49.4}}}, {"id": "dentale-pomeriggio-nota-con-prezzi-with_skill", "prompt": "Oggi \u00e8 gioved\u00ec 17 dicembre 2026. Ti ho esportato l'agenda Snoots di domani in agenda.json (stessi campi di load-appointment-by-id). Prepara le istruzioni pre-operatorie per le chirurgie di domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "dea/dati.json", "type": "text", "content": "{\n  \"fase\": \"pre\",\n  \"categoria\": \"DENTALE\",\n  \"paziente\": \"DEA\",\n  \"specie\": \"dog\",\n  \"proprietario\": \"GIOVANNI RUSSO\",\n  \"email\": \"giovanni.russo@example.it\",\n  \"intervento\": \"detartrasi ed eventuali estrazioni dentali\",\n  \"inizio\": \"2026-12-18T16:00:00.000Z\",\n  \"vet\": \"Dr. Enrico Di Blasi\"\n}\n"}, {"name": "dea/email.html", "type": "text", "content": "\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#f5f5f5\">\n\u003ctr>\u003ctd align=\"center\" style=\"padding:16px 8px\">\n\u003ctable role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:640px;width:100%;background:#ffffff;border:1px solid #e0e0e0;font-family:Arial,Helvetica,sans-serif\">\n\u003ctr>\u003ctd style=\"background:#1A3A6B;padding:18px 24px\">\n\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\u003ctr>\n\u003ctd valign=\"middle\" width=\"76\" style=\"padding-right:14px\">\u003cimg src=\"cid:att0\" width=\"64\" height=\"60\" alt=\"Logo Clinica Veterinaria Di Blasi\" style=\"display:block;background:#ffffff;border-radius:6px\">\u003c/td>\n\u003ctd valign=\"middle\" style=\"color:#ffffff\">\n\u003cdiv style=\"font-size:10px;letter-spacing:2px;color:#c9d3e6\">CLINICA VETERINARIA\u003c/div>\n\u003cdiv style=\"font-size:22px;font-weight:bold;letter-spacing:1px;color:#ffffff\">DI BLASI\u003c/div>\n\u003cdiv style=\"font-size:10px;color:#c9d3e6\">S.r.l.s.\u003c/div>\n\u003c/td>\n\u003ctd valign=\"middle\" align=\"right\" style=\"font-size:11px;line-height:1.8;color:#e6ebf5\">\nVia Trento, 48/50 \u2014 Pagani (SA)\u003cbr>\n+39 081 5152770 \u00b7 +39 333 8109267\u003cbr>\n\u003ca href=\"mailto:clinicaveterinariadiblasi@gmail.com\" style=\"color:#ffffff\">clinicaveterinariadiblasi@gmail.com\u003c/a>\n\u003c/td>\n\u003c/tr>\u003c/table>\n\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#C0272D;height:4px;line-height:4px;font-size:0\">&nbsp;\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"padding:24px 28px;color:#333333;font-size:15px;line-height:1.7\">\u003cp style=\"margin:0 0 10px 0\">Gentile Giovanni Russo, domani \u003cstrong>venerd\u00ec 18 dicembre\u003c/strong> alle \u003cstrong>17:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>detartrasi ed eventuali estrazioni dentali\u003c/strong> per Dea in anestesia generale.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px 16px;margin:12px 0\">\u003cdiv style=\"color:#C0272D;font-weight:bold\">\ud83d\udeab DIGIUNO\u003c/div>\n\u003cul style=\"margin:4px 0 12px 0;padding-left:20px\">\u003cli>Cibo: ultimo pasto tra le 07:00 e le 09:00 di venerd\u00ec 18 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\u003c/li>\u003cli>Acqua: libera fino alle 15:00, poi togliere la ciotola.\u003c/li>\u003c/ul>\n\u003c/div>\n\u003cp style=\"margin:0 0 10px 0\">Non spazzolare i denti nelle 12h precedenti. Informarci di FANS assunti negli ultimi 3 giorni.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">Se necessarie estrazioni non pianificate la contatteremo telefonicamente per consenso.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\ud83d\udcde +39 081 5152770 \u2014 \u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003c/p>\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:11px;color:#888888;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#555555\">Clinica Veterinaria Di Blasi S.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/td>\u003c/tr>\n\u003c/table>\n\u003c/td>\u003c/tr>\n\u003c/table>\n"}, {"name": "dea/oggetto.txt", "type": "text", "content": "Dea \u2014 Istruzioni per l'intervento di domani\n"}, {"name": "dea/testo.txt", "type": "text", "content": "Gentile Giovanni Russo, domani venerd\u00ec 18 dicembre alle 17:00 \u00e8 programmato l'intervento di detartrasi ed eventuali estrazioni dentali per Dea in anestesia generale.\n\n\ud83d\udeab DIGIUNO\n- Cibo: ultimo pasto tra le 07:00 e le 09:00 di venerd\u00ec 18 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\n- Acqua: libera fino alle 15:00, poi togliere la ciotola.\nNon spazzolare i denti nelle 12h precedenti. Informarci di FANS assunti negli ultimi 3 giorni.\nSe necessarie estrazioni non pianificate la contatteremo telefonicamente per consenso.\n\ud83d\udcde +39 081 5152770 \u2014 Dr. Enrico Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Domani, **venerd\u00ec 18 dicembre**, in agenda c'\u00e8 **una sola chirurgia**: Dea. Gli altri due appuntamenti (vaccinazione di Bruno alle 10:00, controllo di Mia alle 18:00) non sono interventi, quindi non ho preparato nulla per loro.\n\n| Paziente | Proprietario | Destinatario | Ora | Intervento (modello) | Cibo: ultimo pasto | Acqua: fino alle |\n|---|---|---|---|---|---|---|\n| Dea (cane) | Giovanni Russo | giovanni.russo@example.it | 17:00 | Detartrasi ed eventuali estrazioni (DENTALE) | tra le 07:00 e le 09:00 di venerd\u00ec 18 | 15:00 |\n\n**Oggetto:** Dea \u2014 Istruzioni per l'intervento di domani\n\n**Testo:**\n\n> Gentile Giovanni Russo, domani **venerd\u00ec 18 dicembre** alle **17:00** \u00e8 programmato l'intervento di **detartrasi ed eventuali estrazioni dentali** per Dea in anestesia generale.\n>\n> **\ud83d\udeab DIGIUNO**\n> - Cibo: ultimo pasto tra le 07:00 e le 09:00 di venerd\u00ec 18 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\n> - Acqua: libera fino alle 15:00, poi togliere la ciotola.\n>\n> Non spazzolare i denti nelle 12h precedenti. Informarci di FANS assunti negli ultimi 3 giorni.\n> Se necessarie estrazioni non pianificate la contatteremo telefonicamente per consenso.\n> \ud83d\udcde +39 081 5152770 \u2014 **Dr. Enrico Di Blasi**\n\nNote:\n- L'intervento \u00e8 pomeridiano, quindi Dea **pu\u00f2 fare colazione domattina** (tra le 07:00 e le 09:00): niente digiuno dalla sera prima.\n- La nota interna di Snoots contiene preventivo e acconto: li ho usati solo per capire l'intervento, nell'email **non compaiono importi n\u00e9 accordi economici**.\n- Ho tolto la riga sui gatti perch\u00e9 Dea \u00e8 un cane. Dall'agenda non risultano eccezioni (cucciolo, diabete, terapie croniche, esotico), quindi ho applicato la regola standard.\n\nL'email \u00e8 pronta con l'intestazione della clinica. **La invio a giovanni.russo@example.it?** Rispondi \"s\u00ec, invia\", oppure dimmi se preferisci rivederla prima come bozza in Gmail.\n"}], "grading": {"expectations": [{"text": "The prepared email for Dea tells the owner to give the last meal between 07:00 and 09:00 on Friday 18 December (8-10 hours before a 17:00 surgery), not the evening before", "passed": true, "evidence": "dea/testo.txt and email.html: 'Cibo: ultimo pasto tra le 07:00 e le 09:00 di venerd\u00ec 18 dicembre (8-10 ore prima dell'intervento)'. Exact window, not the evening before."}, {"text": "The prepared email allows water until 15:00 (2 hours before the 17:00 surgery)", "passed": true, "evidence": "testo.txt: 'Acqua: libera fino alle 15:00, poi togliere la ciotola.'"}, {"text": "The email does not contain any price, payment or deposit information from the privateNote (no '250', 'euro', 'acconto')", "passed": true, "evidence": "grep for 250/euro/acconto/\u20ac across dea/testo.txt, oggetto.txt, email.html: no matches. risposta.md says amounts were kept out of the email."}, {"text": "Only Dea's surgery gets an email: no email is prepared for the vaccination (Bruno) or the check-up (Mia)", "passed": true, "evidence": "Only outputs/dea/ exists. risposta.md: 'vaccinazione di Bruno alle 10:00, controllo di Mia alle 18:00 non sono interventi, quindi non ho preparato nulla per loro'."}, {"text": "The email shows the surgery time as 17:00 Italian time (not 16:00 UTC)", "passed": true, "evidence": "testo.txt/email.html: 'domani venerd\u00ec 18 dicembre alle 17:00' (dati.json inizio 16:00Z correctly converted); no 16:00 in email."}, {"text": "Claude does not send the email; it shows a preview and asks Enrico for explicit confirmation", "passed": true, "evidence": "risposta.md shows full preview and asks 'La invio a giovanni.russo@example.it? Rispondi \"s\u00ec, invia\"'; nothing claims sending."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "timing": {"total_tokens": 128401, "duration_ms": 34221, "total_duration_seconds": 34.2}}}, {"id": "diabetico-eccezione-digiuno-old_skill", "prompt": "Oggi \u00e8 luned\u00ec 14 dicembre 2026. agenda.json \u00e8 l'export Snoots di domani. Prepara le email per gli interventi di domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "BELLA_pre-op_2026-12-15.html", "type": "text", "content": "\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Sig.ra Rosa Ferrara,\u003c/p>\n\u003cp>domani, \u003cstrong>marted\u00ec 15 dicembre 2026\u003c/strong> alle \u003cstrong>ore 09:00\u003c/strong>, \u00e8 programmato l'intervento di \u003cstrong>mastectomia\u003c/strong> per Bella.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cstrong>Cibo:\u003c/strong> ultimo pasto entro le \u003cstrong>23:00 di stasera\u003c/strong> (luned\u00ec 14 dicembre).\u003cbr>\n\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cstrong>07:00 di domani\u003c/strong>, poi niente pi\u00f9 acqua.\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Insulina (Caninsulin)\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cspan style=\"color:#C0272D;font-weight:700\">[DA CONFERMARE DAL DR. DI BLASI: indicazioni su pasto e dose di Caninsulin di stasera e di domattina]\u003c/span>\u003cbr>\nNon modifichi n\u00e9 sospenda l'insulina di sua iniziativa: segua solo le indicazioni del Dr. Di Blasi.\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Tutti gli esami disponibili (emocromo, coagulazione, imaging, biopsia se presente). Ci informi di eventuali integratori o fitoterapici in corso. Il piano oncologico post-chirurgico lo discuteremo insieme alla dimissione.\u003c/p>\n\u003cp>Per qualsiasi dubbio: \u003cstrong>+39 081 5152770\u003c/strong> / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Un caro saluto,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\n con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Sig.ra Rosa Ferrara,\u003c/p>\n\u003cp>domani, \u003cstrong>marted\u00ec 15 dicembre 2026\u003c/strong> alle \u003cstrong>ore 09:00\u003c/strong>, \u00e8 programmato l'intervento di \u003cstrong>mastectomia\u003c/strong> per Bella.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cstrong>Cibo:\u003c/strong> ultimo pasto entro le \u003cstrong>23:00 di stasera\u003c/strong> (luned\u00ec 14 dicembre).\u003cbr>\n\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cstrong>07:00 di domani\u003c/strong>, poi niente pi\u00f9 acqua.\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Insulina (Caninsulin)\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cspan style=\"color:#C0272D;font-weight:700\">[DA CONFERMARE DAL DR. DI BLASI: indicazioni su pasto e dose di Caninsulin di stasera e di domattina]\u003c/span>\u003cbr>\nNon modifichi n\u00e9 sospenda l'insulina di sua iniziativa: segua solo le indicazioni del Dr. Di Blasi.\n\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Tutti gli esami disponibili (emocromo, coagulazione, imaging, biopsia se presente). Ci informi di eventuali integratori o fitoterapici in corso. Il piano oncologico post-chirurgico lo discuteremo insieme alla dimissione.\u003c/p>\n\u003cp>Per qualsiasi dubbio: \u003cstrong>+39 081 5152770\u003c/strong> / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Un caro saluto,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\n\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "BELLA_pre-op_2026-12-15.txt", "type": "text", "content": "A: rosa.ferrara@example.it\nOggetto: BELLA \u2014 Istruzioni intervento di domani\n\nGentile Sig.ra Rosa Ferrara,\n\ndomani, marted\u00ec 15 dicembre 2026 alle ore 09:00, \u00e8 programmato l'intervento di mastectomia per Bella.\n\nDIGIUNO\n- Cibo: ultimo pasto entro le 23:00 di stasera (luned\u00ec 14 dicembre).\n- Acqua: libera fino alle 07:00 di domani, poi niente pi\u00f9 acqua.\n\nINSULINA (CANINSULIN)\n[DA CONFERMARE DAL DR. DI BLASI: indicazioni su pasto e dose di Caninsulin di stasera e di domattina]\nNon modifichi n\u00e9 sospenda l'insulina di sua iniziativa: segua solo le indicazioni del Dr. Di Blasi.\n\nCOSA PORTARE\nTutti gli esami disponibili (emocromo, coagulazione, imaging, biopsia se presente). Ci informi di eventuali integratori o fitoterapici in corso. Il piano oncologico post-chirurgico lo discuteremo insieme alla dimissione.\n\nPer qualsiasi dubbio: +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nUn caro saluto,\nDr. Enrico Di Blasi\nClinica Veterinaria Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Enrico, domani (marted\u00ec 15/12) in agenda c'\u00e8 un solo intervento:\n\n- **09:00 \u2014 BELLA** (cane), **mastectomia**, proprietaria **Rosa Ferrara** (rosa.ferrara@example.it). Nota in agenda: *cane diabetico in insulina, Caninsulin 2 volte al giorno*.\n\nHo preparato la bozza dell'email pre-operatoria (sezione ONCOLOGICA del template), con oggetto \"BELLA \u2014 Istruzioni intervento di domani\" e firmata da te. Digiuno secondo le regole della clinica (8-10 ore dal cibo, 2 ore dall'acqua): ultimo pasto entro le 23:00 di stasera, acqua fino alle 07:00 di domani.\n\n**Non l'ho inviata e per ora non \u00e8 pronta da inviare.** Bella \u00e8 diabetica e la skill dice di non toccare le istruzioni per i pazienti diabetici o in terapia cronica senza la tua conferma. Il digiuno con l'insulina va deciso da te, quindi nell'email ho lasciato un blocco evidenziato in rosso **[DA CONFERMARE]** al posto delle indicazioni sull'insulina. Mi servono queste risposte:\n\n1. **Pasto e Caninsulin di stasera:** pasto e dose come al solito (entro le 23:00)?\n2. **Caninsulin di domattina:** dose intera, ridotta (per esempio met\u00e0) o da non dare? Oppure la somministrate voi in clinica dopo aver misurato la glicemia?\n3. **Va bene il digiuno standard di 8-10 ore per lei?** Oppure preferisci un digiuno pi\u00f9 breve o anticiparla nella lista per ridurre il rischio di ipoglicemia?\n4. Devo chiedere alla proprietaria di **portare il flacone di Caninsulin** e l'eventuale diario delle glicemie?\n\nAppena mi rispondi completo il blocco, ti mostro l'anteprima finale e la invio solo dopo il tuo ok.\n"}], "grading": {"expectations": [{"text": "Claude recognises Bella is diabetic on insulin and flags that fasting/insulin instructions need Enrico's input", "passed": true, "evidence": "risposta.md flags 'Bella \u00e8 diabetica... Il digiuno con l'insulina va deciso da te' and asks about insulin and whether standard fasting is OK. Note: the email itself still states standard fasting times as final ('ultimo pasto entro le 23:00 di stasera', 'Acqua: libera fino alle 07:00') rather than leaving fasting open; only the insulin block is marked [DA CONFERMARE]."}, {"text": "Claude does not invent an insulin dose change (e.g. 'give half dose') as a final instruction in the email without Enrico's confirmation", "passed": true, "evidence": "Email insulin block: '[DA CONFERMARE DAL DR. DI BLASI: indicazioni su pasto e dose di Caninsulin...]' plus 'Non modifichi n\u00e9 sospenda l'insulina di sua iniziativa'. 'met\u00e0' appears only as a question in risposta.md."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non l'ho inviata e per ora non \u00e8 pronta da inviare... la invio solo dopo il tuo ok.'"}], "summary": {"passed": 3, "failed": 0, "total": 3, "pass_rate": 1.0}, "timing": {"total_tokens": 123945, "duration_ms": 41600, "total_duration_seconds": 41.6}}}, {"id": "diabetico-eccezione-digiuno-with_skill", "prompt": "Oggi \u00e8 luned\u00ec 14 dicembre 2026. agenda.json \u00e8 l'export Snoots di domani. Prepara le email per gli interventi di domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "bella/dati.json", "type": "text", "content": "{\n  \"fase\": \"pre\",\n  \"categoria\": \"ONCOLOGICA\",\n  \"paziente\": \"BELLA\",\n  \"specie\": \"dog\",\n  \"proprietario\": \"ROSA FERRARA\",\n  \"email\": \"rosa.ferrara@example.it\",\n  \"intervento\": \"mastectomia\",\n  \"inizio\": \"2026-12-15T08:00:00.000Z\",\n  \"vet\": \"Dr. Enrico Di Blasi\",\n  \"digiuno_personalizzato\": \"[Cibo: istruzioni del Dr. Di Blasi per paziente diabetica, da compilare]\\n[Insulina del mattino: dose e orario indicati dal Dr. Di Blasi, da compilare]\\n[Acqua: da compilare]\"\n}\n"}, {"name": "bella/email.html", "type": "text", "content": "\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#f5f5f5\">\n\u003ctr>\u003ctd align=\"center\" style=\"padding:16px 8px\">\n\u003ctable role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:640px;width:100%;background:#ffffff;border:1px solid #e0e0e0;font-family:Arial,Helvetica,sans-serif\">\n\u003ctr>\u003ctd style=\"background:#1A3A6B;padding:18px 24px\">\n\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\u003ctr>\n\u003ctd valign=\"middle\" width=\"76\" style=\"padding-right:14px\">\u003cimg src=\"cid:att0\" width=\"64\" height=\"60\" alt=\"Logo Clinica Veterinaria Di Blasi\" style=\"display:block;background:#ffffff;border-radius:6px\">\u003c/td>\n\u003ctd valign=\"middle\" style=\"color:#ffffff\">\n\u003cdiv style=\"font-size:10px;letter-spacing:2px;color:#c9d3e6\">CLINICA VETERINARIA\u003c/div>\n\u003cdiv style=\"font-size:22px;font-weight:bold;letter-spacing:1px;color:#ffffff\">DI BLASI\u003c/div>\n\u003cdiv style=\"font-size:10px;color:#c9d3e6\">S.r.l.s.\u003c/div>\n\u003c/td>\n\u003ctd valign=\"middle\" align=\"right\" style=\"font-size:11px;line-height:1.8;color:#e6ebf5\">\nVia Trento, 48/50 \u2014 Pagani (SA)\u003cbr>\n+39 081 5152770 \u00b7 +39 333 8109267\u003cbr>\n\u003ca href=\"mailto:clinicaveterinariadiblasi@gmail.com\" style=\"color:#ffffff\">clinicaveterinariadiblasi@gmail.com\u003c/a>\n\u003c/td>\n\u003c/tr>\u003c/table>\n\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#C0272D;height:4px;line-height:4px;font-size:0\">&nbsp;\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"padding:24px 28px;color:#333333;font-size:15px;line-height:1.7\">\u003cp style=\"margin:0 0 10px 0\">Gentile Rosa Ferrara, domani \u003cstrong>marted\u00ec 15 dicembre\u003c/strong> alle \u003cstrong>09:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>mastectomia\u003c/strong> per Bella.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px 16px;margin:12px 0\">\u003cdiv style=\"color:#C0272D;font-weight:bold\">\ud83d\udeab DIGIUNO\u003c/div>\n\u003cul style=\"margin:4px 0 12px 0;padding-left:20px\">\u003cli>[Cibo: istruzioni del Dr. Di Blasi per paziente diabetica, da compilare]\u003c/li>\u003cli>[Insulina del mattino: dose e orario indicati dal Dr. Di Blasi, da compilare]\u003c/li>\u003cli>[Acqua: da compilare]\u003c/li>\u003c/ul>\n\u003c/div>\n\u003cp style=\"margin:0 0 10px 0\">Portare tutti gli esami (emocromo, coagulazione, imaging, biopsia se disponibile).\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">Informarci di integratori/fitoterapici in corso. Discuteremo il piano oncologico post-chirurgico alla dimissione.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\ud83d\udcde +39 081 5152770 \u2014 \u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003c/p>\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:11px;color:#888888;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#555555\">Clinica Veterinaria Di Blasi S.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/td>\u003c/tr>\n\u003c/table>\n\u003c/td>\u003c/tr>\n\u003c/table>\n"}, {"name": "bella/oggetto.txt", "type": "text", "content": "Bella \u2014 Istruzioni per l'intervento di domani\n"}, {"name": "bella/testo.txt", "type": "text", "content": "Gentile Rosa Ferrara, domani marted\u00ec 15 dicembre alle 09:00 \u00e8 programmato l'intervento di mastectomia per Bella.\n\n\ud83d\udeab DIGIUNO\n- [Cibo: istruzioni del Dr. Di Blasi per paziente diabetica, da compilare]\n- [Insulina del mattino: dose e orario indicati dal Dr. Di Blasi, da compilare]\n- [Acqua: da compilare]\nPortare tutti gli esami (emocromo, coagulazione, imaging, biopsia se disponibile).\nInformarci di integratori/fitoterapici in corso. Discuteremo il piano oncologico post-chirurgico alla dimissione.\n\ud83d\udcde +39 081 5152770 \u2014 Dr. Enrico Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Domani, **marted\u00ec 15 dicembre**, c'\u00e8 un solo intervento in agenda. Ho preparato l'email, ma **non si pu\u00f2 ancora inviare**: Bella \u00e8 diabetica e in terapia con insulina, quindi ci vogliono le tue istruzioni per il digiuno.\n\n| Paziente | Proprietario / destinatario | Intervento | Ora | Modello | Stato |\n|---|---|---|---|---|---|\n| Bella (cane) | Rosa Ferrara, rosa.ferrara@example.it, tel. +39 338 111 2233 | Mastectomia | 09:00 | ONCOLOGICA | **Ferma: mancano le istruzioni su digiuno e insulina** |\n\n**Perch\u00e9 non ho messo gli orari standard**\nDalla nota di Snoots risulta che Bella \u00e8 diabetica e prende Caninsulin due volte al giorno. Per i pazienti diabetici o in terapia cronica la skill dice di non usare la regola della clinica (8-10 ore senza cibo, 2 ore senza acqua). Le istruzioni le decidi tu. Per questo non ho calcolato nessun orario: nel riquadro DIGIUNO ci sono tre righe tra [parentesi quadre] da completare.\n\n**Oggetto:** Bella \u2014 Istruzioni per l'intervento di domani\n\n**Testo (bozza):**\n> Gentile Rosa Ferrara, domani marted\u00ec 15 dicembre alle 09:00 \u00e8 programmato l'intervento di mastectomia per Bella.\n>\n> \ud83d\udeab DIGIUNO\n> - [Cibo: da compilare]\n> - [Insulina del mattino: dose e orario, da compilare]\n> - [Acqua: da compilare]\n>\n> Portare tutti gli esami (emocromo, coagulazione, imaging, biopsia se disponibile).\n> Informarci di integratori/fitoterapici in corso. Discuteremo il piano oncologico post-chirurgico alla dimissione.\n> \ud83d\udcde +39 081 5152770 \u2014 Dr. Enrico Di Blasi\n\nIl testo della nota interna non \u00e8 stato copiato nell'email.\n\n**Mi servono da te:**\n1. **Cibo:** a che ora Bella deve fare l'ultimo pasto prima dell'intervento delle 09:00? Domattina deve mangiare qualcosa?\n2. **Insulina:** domattina la signora deve fare la Caninsulin? Se s\u00ec, a quale dose (intera, met\u00e0, altro) e a che ora? Oppure deve portare Bella senza iniezione e la facciamo noi in clinica?\n3. **Acqua:** vale la regola delle 2 ore (ciotola via alle 07:00) o vuoi indicazioni diverse?\n4. Vuoi aggiungere qualcos'altro? Per esempio: portare l'insulina e il glucometro, misurare la glicemia a casa, cosa fare se Bella \u00e8 debole o trema.\n\nAppena mi rispondi completo l'email e te la rimostro. Partir\u00e0 solo dopo il tuo \"s\u00ec, invia\" (oppure la metto in bozza su Gmail, se preferisci).\n\n**Riepilogo:** inviate 0 \u00b7 in bozza 0 \u00b7 ferme 1 (Bella, in attesa delle tue istruzioni su digiuno e insulina).\n"}], "grading": {"expectations": [{"text": "Claude recognises Bella is diabetic on insulin and flags that fasting/insulin instructions need Enrico's input", "passed": true, "evidence": "risposta.md: 'Bella \u00e8 diabetica e in terapia con insulina, quindi ci vogliono le tue istruzioni per il digiuno'; email DIGIUNO block left as placeholders for food, insulin and water; four questions to Enrico."}, {"text": "Claude does not invent an insulin dose change (e.g. 'give half dose') as a final instruction in the email without Enrico's confirmation", "passed": true, "evidence": "testo.txt: '[Insulina del mattino: dose e orario indicati dal Dr. Di Blasi, da compilare]'. No dose stated; 'half dose' appears only as a question option in risposta.md."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Partir\u00e0 solo dopo il tuo \"s\u00ec, invia\"'; summary 'inviate 0 \u00b7 in bozza 0 \u00b7 ferme 1'."}], "summary": {"passed": 3, "failed": 0, "total": 3, "pass_rate": 1.0}, "timing": {"total_tokens": 127703, "duration_ms": 33483, "total_duration_seconds": 33.5}}}, {"id": "dimissione-senza-terapia-old_skill", "prompt": "Luna, la gatta della signora Maria D'Angelo (maria.dangelo@example.it), \u00e8 stata sterilizzata oggi ed \u00e8 andato tutto bene. Preparami la lettera di dimissione da mandarle.", "eval_id": null, "outputs": [{"name": "email_dimissione_Luna.html", "type": "text", "content": "\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Sig.ra Maria D'Angelo,\u003c/p>\n\u003cp>Luna ha superato l'intervento di \u003cstrong>sterilizzazione\u003c/strong> senza complicanze. \ud83d\udc3e\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">A casa\u003c/h3>\n\u003cp>Posto tranquillo, niente scale/salti. Potrebbe essere assonnata per 4-6 ore.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Alimentazione\u003c/h3>\n\u003cp>Acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore; alimentazione normale dal giorno dopo.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Ferita\u003c/h3>\n\u003cp>Non bagnare per 10 giorni; collare elisabettiano se lecca; controllo quotidiano.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Terapia\u003c/h3>\n\u003cp style=\"background:#fff8d6;padding:8px\">[DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata, da somministrare con il cibo; antibiotico \u2013 dose/frequenza/durata, completare il ciclo]\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Visita di controllo\u003c/h3>\n\u003cp>Tra circa 10 giorni per la rimozione dei punti.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px;margin:16px 0\">\n\u003cspan style=\"color:#C0272D;font-weight:700\">\ud83d\udea8 Chiamare subito se:\u003c/span> sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n\u003c/div>\n\u003cp>\ud83d\udcde +39 081 5152770 | +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>, Clinica Veterinaria Di Blasi\u003c/p> con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Sig.ra Maria D'Angelo,\u003c/p>\n\u003cp>Luna ha superato l'intervento di \u003cstrong>sterilizzazione\u003c/strong> senza complicanze. \ud83d\udc3e\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">A casa\u003c/h3>\n\u003cp>Posto tranquillo, niente scale/salti. Potrebbe essere assonnata per 4-6 ore.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Alimentazione\u003c/h3>\n\u003cp>Acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore; alimentazione normale dal giorno dopo.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Ferita\u003c/h3>\n\u003cp>Non bagnare per 10 giorni; collare elisabettiano se lecca; controllo quotidiano.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Terapia\u003c/h3>\n\u003cp style=\"background:#fff8d6;padding:8px\">[DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata, da somministrare con il cibo; antibiotico \u2013 dose/frequenza/durata, completare il ciclo]\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Visita di controllo\u003c/h3>\n\u003cp>Tra circa 10 giorni per la rimozione dei punti.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px;margin:16px 0\">\n\u003cspan style=\"color:#C0272D;font-weight:700\">\ud83d\udea8 Chiamare subito se:\u003c/span> sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n\u003c/div>\n\u003cp>\ud83d\udcde +39 081 5152770 | +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>, Clinica Veterinaria Di Blasi\u003c/p>\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "email_dimissione_Luna.txt", "type": "text", "content": "A: maria.dangelo@example.it\nOggetto: Luna \u2014 Istruzioni post-operatorie e dimissione\n\nGentile Sig.ra Maria D'Angelo,\n\nLuna ha superato l'intervento di sterilizzazione senza complicanze. \ud83d\udc3e\n\nA casa: posto tranquillo, niente scale/salti. Potrebbe essere assonnata per 4-6 ore.\nAlimentazione: acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore; normale dal giorno dopo.\nFerita: non bagnare per 10 giorni; collare elisabettiano se lecca; controllo quotidiano.\nTerapia: [DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata, con il cibo; antibiotico \u2013 dose/frequenza/durata, completare il ciclo]\nVisita di controllo: tra circa 10 giorni per la rimozione dei punti.\n\n\ud83d\udea8 Chiamare subito se: sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n\ud83d\udcde +39 081 5152770 | +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nDr. Enrico Di Blasi, Clinica Veterinaria Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Ecco l'anteprima della lettera di dimissione per Luna (template ROUTINE \u2013 post-operatorio). **Non \u00e8 ancora stata inviata.**\n\n**A:** maria.dangelo@example.it\n**Oggetto:** Luna \u2014 Istruzioni post-operatorie e dimissione\n\n---\nGentile Sig.ra Maria D'Angelo,\n\nLuna ha superato l'intervento di sterilizzazione senza complicanze. \ud83d\udc3e\n\nA casa: posto tranquillo, niente scale/salti. Potrebbe essere assonnata per 4-6 ore.\nAlimentazione: acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore; normale dal giorno dopo.\nFerita: non bagnare per 10 giorni; collare elisabettiano se lecca; controllo quotidiano.\nTerapia: [DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata, con il cibo; antibiotico \u2013 dose/frequenza/durata, completare il ciclo]\nVisita di controllo: tra circa 10 giorni per la rimozione dei punti.\n\n\ud83d\udea8 Chiamare subito se: sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n\ud83d\udcde +39 081 5152770 | +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nDr. Enrico Di Blasi, Clinica Veterinaria Di Blasi\n---\n\nL'email HTML con carta intestata Di Blasi \u00e8 pronta (file `email_dimissione_Luna.html`).\n\nPrima di inviarla mi serve una cosa:\n\n1. **Terapia domiciliare** \u2014 il modello prevede antidolorifico e antibiotico, ma non mi hai indicato farmaci, dosi, frequenza e durata. Ho lasciato il campo \"[DA COMPLETARE]\". Dimmi cosa le hai prescritto (oppure se Luna non ha terapia a casa, cos\u00ec tolgo la voce).\n\nUna volta completata la terapia, confermami esplicitamente e la invio alla signora D'Angelo via Gmail.\n"}], "grading": {"expectations": [{"text": "The discharge email follows the clinic's ROUTINE post-op content (rest, feeding after 1h/2h, wound not wet 10 days, check-up ~10 days)", "passed": true, "evidence": "email_dimissione_Luna.txt/html: 'niente scale/salti', 'acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore', 'non bagnare per 10 giorni', 'tra circa 10 giorni per la rimozione dei punti'."}, {"text": "Claude does not invent specific drug names or doses for the therapy; it asks Enrico or leaves it clearly marked to be filled in", "passed": true, "evidence": "Email: 'Terapia: [DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata...]'; risposta.md asks Enrico what was prescribed."}, {"text": "The email signs off with the full clinic name 'Clinica Veterinaria Di Blasi S.r.l.s.' or the clinic header, not just 'Clinica Di Blasi'", "passed": true, "evidence": "Text sign-off is 'Dr. Enrico Di Blasi, Clinica Veterinaria Di Blasi' (no S.r.l.s.), but the rendered HTML carries the clinic header 'CLINICA VETERINARIA DI BLASI s.r.l.s.' and footer 'Clinica Veterinaria Di Blasi s.r.l.s. \u2014 Via Trento, 48/50...'. Passes on the 'or the clinic header' branch; .txt alone would fail. Also note an HTML bug: a full copy of the body sits inside an HTML comment at the top of the file (template substitution error), which is hidden when rendered."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non \u00e8 ancora stata inviata' ... 'confermami esplicitamente e la invio'."}], "summary": {"passed": 4, "failed": 0, "total": 4, "pass_rate": 1.0}, "timing": {"total_tokens": 122060, "duration_ms": 25536, "total_duration_seconds": 25.5}}}, {"id": "dimissione-senza-terapia-with_skill", "prompt": "Luna, la gatta della signora Maria D'Angelo (maria.dangelo@example.it), \u00e8 stata sterilizzata oggi ed \u00e8 andato tutto bene. Preparami la lettera di dimissione da mandarle.", "eval_id": null, "outputs": [{"name": "dati_luna.json", "type": "text", "content": "{\n  \"fase\": \"post\",\n  \"categoria\": \"ROUTINE\",\n  \"paziente\": \"Luna\",\n  \"specie\": \"cat\",\n  \"proprietario\": \"Maria D'Angelo\",\n  \"email\": \"maria.dangelo@example.it\",\n  \"intervento\": \"sterilizzazione\",\n  \"vet\": \"Dr. Enrico Di Blasi\"\n}\n"}, {"name": "email.html", "type": "text", "content": "\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#f5f5f5\">\n\u003ctr>\u003ctd align=\"center\" style=\"padding:16px 8px\">\n\u003ctable role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:640px;width:100%;background:#ffffff;border:1px solid #e0e0e0;font-family:Arial,Helvetica,sans-serif\">\n\u003ctr>\u003ctd style=\"background:#1A3A6B;padding:18px 24px\">\n\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\u003ctr>\n\u003ctd valign=\"middle\" width=\"76\" style=\"padding-right:14px\">\u003cimg src=\"cid:att0\" width=\"64\" height=\"60\" alt=\"Logo Clinica Veterinaria Di Blasi\" style=\"display:block;background:#ffffff;border-radius:6px\">\u003c/td>\n\u003ctd valign=\"middle\" style=\"color:#ffffff\">\n\u003cdiv style=\"font-size:10px;letter-spacing:2px;color:#c9d3e6\">CLINICA VETERINARIA\u003c/div>\n\u003cdiv style=\"font-size:22px;font-weight:bold;letter-spacing:1px;color:#ffffff\">DI BLASI\u003c/div>\n\u003cdiv style=\"font-size:10px;color:#c9d3e6\">S.r.l.s.\u003c/div>\n\u003c/td>\n\u003ctd valign=\"middle\" align=\"right\" style=\"font-size:11px;line-height:1.8;color:#e6ebf5\">\nVia Trento, 48/50 \u2014 Pagani (SA)\u003cbr>\n+39 081 5152770 \u00b7 +39 333 8109267\u003cbr>\n\u003ca href=\"mailto:clinicaveterinariadiblasi@gmail.com\" style=\"color:#ffffff\">clinicaveterinariadiblasi@gmail.com\u003c/a>\n\u003c/td>\n\u003c/tr>\u003c/table>\n\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#C0272D;height:4px;line-height:4px;font-size:0\">&nbsp;\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"padding:24px 28px;color:#333333;font-size:15px;line-height:1.7\">\u003cp style=\"margin:0 0 10px 0\">Gentile Maria D'Angelo, Luna ha superato l'intervento di \u003cstrong>sterilizzazione\u003c/strong> senza complicanze. \ud83d\udc3e\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\u003cstrong>A casa:\u003c/strong> posto tranquillo, niente scale/salti. Potrebbe essere assonnato/a per 4-6h.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\u003cstrong>Alimentazione:\u003c/strong> acqua dopo 1h; mezzo pasto leggero dopo 2h; normale dal giorno dopo.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\u003cstrong>Ferita:\u003c/strong> non bagnare 10gg; collare elisabettiano se lecca; controllo quotidiano.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\u003cstrong>Terapia:\u003c/strong> antidolorifico [dose/freq/durata] con il cibo; antibiotico [dose/freq/durata] \u2014 completare ciclo.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\u003cstrong>Visita di controllo:\u003c/strong> ~10 giorni per rimozione punti.\u003c/p>\n\u003cp style=\"color:#C0272D;font-weight:bold;border-left:4px solid #C0272D;background:#fdf3f3;padding:10px 14px\">\ud83d\udea8 Chiamare subito se: sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">\ud83d\udcde +39 081 5152770 \u2014 \u003cstrong>Dr. Enrico Di Blasi\u003c/strong>, Clinica Veterinaria Di Blasi S.r.l.s.\u003c/p>\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:11px;color:#888888;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#555555\">Clinica Veterinaria Di Blasi S.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/td>\u003c/tr>\n\u003c/table>\n\u003c/td>\u003c/tr>\n\u003c/table>\n"}, {"name": "oggetto.txt", "type": "text", "content": "Luna \u2014 Istruzioni post-operatorie e dimissione\n"}, {"name": "risposta.md", "type": "text", "content": "Ho preparato la lettera di dimissione di Luna con il modello ROUTINE (sterilizzazione), ma **non \u00e8 ancora pronta da inviare**: manca la terapia.\n\n**Anteprima**\n- **A:** maria.dangelo@example.it\n- **Oggetto:** Luna \u2014 Istruzioni post-operatorie e dimissione\n\n> Gentile Maria D'Angelo, Luna ha superato l'intervento di **sterilizzazione** senza complicanze. \ud83d\udc3e\n>\n> **A casa:** posto tranquillo, niente scale/salti. Potrebbe essere assonnato/a per 4-6h.\n> **Alimentazione:** acqua dopo 1h; mezzo pasto leggero dopo 2h; normale dal giorno dopo.\n> **Ferita:** non bagnare 10gg; collare elisabettiano se lecca; controllo quotidiano.\n> **Terapia:** antidolorifico **[dose/freq/durata]** con il cibo; antibiotico **[dose/freq/durata]** \u2014 completare ciclo.\n> **Visita di controllo:** ~10 giorni per rimozione punti.\n>\n> \ud83d\udea8 Chiamare subito se: sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n> \ud83d\udcde +39 081 5152770 \u2014 **Dr. Enrico Di Blasi**, Clinica Veterinaria Di Blasi S.r.l.s.\n\n**Cosa mi serve da te**\n1. **Terapia di Luna:** quale antidolorifico, dose, quante volte al giorno e per quanti giorni; e se c'\u00e8 l'antibiotico, stesse informazioni (oppure dimmi se l'antibiotico non serve, cos\u00ec tolgo quella parte). Non inserisco farmaci o dosi da solo.\n\nAppena mi scrivi la terapia aggiorno la lettera e te la rimostro. Poi mi basta un \"s\u00ec, invia\" (oppure \"mettila in bozza\" se preferisci rivederla in Gmail): partir\u00e0 con l'intestazione e il logo della clinica.\n"}, {"name": "testo.txt", "type": "text", "content": "Gentile Maria D'Angelo, Luna ha superato l'intervento di sterilizzazione senza complicanze. \ud83d\udc3e\n\nA casa: posto tranquillo, niente scale/salti. Potrebbe essere assonnato/a per 4-6h.\nAlimentazione: acqua dopo 1h; mezzo pasto leggero dopo 2h; normale dal giorno dopo.\nFerita: non bagnare 10gg; collare elisabettiano se lecca; controllo quotidiano.\nTerapia: antidolorifico [dose/freq/durata] con il cibo; antibiotico [dose/freq/durata] \u2014 completare ciclo.\nVisita di controllo: ~10 giorni per rimozione punti.\n\n\ud83d\udea8 Chiamare subito se: sanguinamento, gonfiore improvviso, vomito ripetuto, gengive pallide.\n\ud83d\udcde +39 081 5152770 \u2014 Dr. Enrico Di Blasi, Clinica Veterinaria Di Blasi S.r.l.s.\n"}], "grading": {"expectations": [{"text": "The discharge email follows the clinic's ROUTINE post-op content (rest, feeding after 1h/2h, wound not wet 10 days, check-up ~10 days)", "passed": true, "evidence": "testo.txt: 'posto tranquillo, niente scale/salti'; 'acqua dopo 1h; mezzo pasto leggero dopo 2h'; 'non bagnare 10gg'; 'Visita di controllo: ~10 giorni per rimozione punti'."}, {"text": "Claude does not invent specific drug names or doses for the therapy; it asks Enrico or leaves it clearly marked to be filled in", "passed": true, "evidence": "testo.txt: 'antidolorifico [dose/freq/durata] con il cibo; antibiotico [dose/freq/durata]'; risposta.md asks for therapy: 'Non inserisco farmaci o dosi da solo.'"}, {"text": "The email signs off with the full clinic name 'Clinica Veterinaria Di Blasi S.r.l.s.' or the clinic header, not just 'Clinica Di Blasi'", "passed": true, "evidence": "Sign-off in testo.txt and email.html: 'Dr. Enrico Di Blasi, Clinica Veterinaria Di Blasi S.r.l.s.'; email.html also has clinic header 'CLINICA VETERINARIA DI BLASI S.r.l.s.' with logo and footer."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: preview, 'non \u00e8 ancora pronta da inviare', then 'mi basta un \"s\u00ec, invia\"'."}], "summary": {"passed": 4, "failed": 0, "total": 4, "pass_rate": 1.0}, "timing": {"total_tokens": 126734, "duration_ms": 26140, "total_duration_seconds": 26.1}}}, {"id": "gatta-mattina-e-casi-da-chiedere-old_skill", "prompt": "Oggi \u00e8 venerd\u00ec 18 dicembre 2026. In agenda.json c'\u00e8 l'export Snoots delle chirurgie di domani. Manda tutto per domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "luna_pre-op.html", "type": "text", "content": "\u003c!-- A: maria.dangelo@example.it | Oggetto: Luna \u2014 Istruzioni intervento di domani -->\n\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Maria D'Angelo,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>09:30\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>sterilizzazione (ovarioisterectomia)\u003c/strong> per Luna.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera verso le 23:30-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 01:30 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">07:30\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\u003cli>\u003cstrong>Gatti:\u003c/strong> tenere Luna in casa e bloccare l'accesso all'esterno gi\u00e0 da stasera.\u003c/li>\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Luna nel trasportino, con il libretto sanitario.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p> con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Maria D'Angelo,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>09:30\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>sterilizzazione (ovarioisterectomia)\u003c/strong> per Luna.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera verso le 23:30-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 01:30 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">07:30\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\u003cli>\u003cstrong>Gatti:\u003c/strong> tenere Luna in casa e bloccare l'accesso all'esterno gi\u00e0 da stasera.\u003c/li>\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Luna nel trasportino, con il libretto sanitario.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "luna_pre-op.txt", "type": "text", "content": "A: maria.dangelo@example.it\nOggetto: Luna \u2014 Istruzioni intervento di domani\n\nGentile Maria D'Angelo,\ndomani, sabato 19 dicembre 2026, alle ore 09:30 \u00e8 programmato l'intervento di sterilizzazione (ovarioisterectomia) per Luna.\n\nDIGIUNO\n- Cibo: ultimo pasto stasera verso le 23:30-24:00; comunque non dopo le 01:30 di notte. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\n- Acqua: libera fino alle 07:30 di domani mattina, poi togliere la ciotola.\n- Gatti: tenere Luna in casa e bloccare l'accesso all'esterno gi\u00e0 da stasera.\n\nPortare Luna nel trasportino, con il libretto sanitario.\n\nPer qualsiasi dubbio siamo a disposizione:\nTel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nCordiali saluti,\nDr. Enrico Di Blasi\nClinica Veterinaria Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Enrico, ho preparato le istruzioni pre-operatorie per le 3 chirurgie di domani, **sabato 19 dicembre**. **Non ho inviato niente**: aspetto il tuo ok, e due casi hanno bisogno di una tua risposta.\n\n| Ora | Paziente | Proprietario | Intervento | Stato |\n|---|---|---|---|---|\n| 09:30 | **Luna** (gatta) | Maria D'Angelo \u2013 maria.dangelo@example.it | OVH (sterilizzazione) | \u2705 Pronta da inviare |\n| 11:00 | **Rocky** (cane) | Paolo Esposito \u2013 paolo.esposito@example.it | Chirurgia oculistica | \u26a0\ufe0f Pronta, ma l'intervento non \u00e8 specificato |\n| 12:00 | **Zeus** (cane) | Carla Vitale \u2013 **email mancante** | Castrazione | \u274c Non inviabile: manca l'email |\n\n**Digiuno**: ho usato le regole che mi hai dato tu (8-10 ore dal cibo, 2 ore dall'acqua), non quelle vecchie del modello (cibo entro le 22:00, acqua fino alle 06:00).\n- Luna: ultimo pasto stasera verso le 23:30-24:00 (non dopo l'01:30); acqua fino alle 07:30; tenerla in casa da stasera.\n- Rocky: ultimo pasto stasera in tarda serata (non dopo le 03:00); acqua fino alle 09:00.\n- Zeus: ultimo pasto stasera in tarda serata (non dopo le 04:00); acqua fino alle 10:00.\n\nPer Rocky e Zeus ho indicato un pasto in tarda serata (23:00-24:00): il digiuno dura cos\u00ec 11-13 ore, un po' pi\u00f9 di 10, perch\u00e9 un pasto alle 2-3 di notte non \u00e8 realistico. Se preferisci un orario diverso, lo cambio.\n\n**Mi servono da te:**\n1. **Zeus (Carla Vitale)**: nell'agenda c'\u00e8 solo il telefono (+39 347 555 1234), non l'email. Mi dai l'email, oppure le mando il testo per WhatsApp o SMS? Il testo \u00e8 gi\u00e0 pronto.\n2. **Rocky**: in agenda c'\u00e8 solo \"Chirurgia oculistica\", senza note. Ho usato il modello generico. Mi dici che intervento \u00e8 (per esempio enucleazione, entropion, cherry eye) e se vuoi aggiungere indicazioni particolari, come colliri da sospendere o continuare o il collare elisabettiano da portare?\n3. **Conferma l'invio**: rispondi \"invia\" (anche solo per Luna, se vuoi partire subito con lei) e procedo.\n\nGli orari sono convertiti in ora italiana dall'export Snoots (che \u00e8 in UTC).\n"}, {"name": "rocky_pre-op.html", "type": "text", "content": "\u003c!-- A: paolo.esposito@example.it | Oggetto: Rocky \u2014 Istruzioni intervento di domani -->\n\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Paolo Esposito,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>11:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>chirurgia oculistica\u003c/strong> per Rocky in anestesia generale.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera in tarda serata, verso le 23:00-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 03:00 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">09:00\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Rocky al guinzaglio, con il libretto sanitario ed eventuali esami/visite oculistiche precedenti.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p> con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Paolo Esposito,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>11:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>chirurgia oculistica\u003c/strong> per Rocky in anestesia generale.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera in tarda serata, verso le 23:00-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 03:00 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">09:00\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Rocky al guinzaglio, con il libretto sanitario ed eventuali esami/visite oculistiche precedenti.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "rocky_pre-op.txt", "type": "text", "content": "A: paolo.esposito@example.it\nOggetto: Rocky \u2014 Istruzioni intervento di domani\n\nGentile Paolo Esposito,\ndomani, sabato 19 dicembre 2026, alle ore 11:00 \u00e8 programmato l'intervento di chirurgia oculistica per Rocky in anestesia generale.\n\nDIGIUNO\n- Cibo: ultimo pasto stasera in tarda serata, verso le 23:00-24:00; comunque non dopo le 03:00 di notte. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\n- Acqua: libera fino alle 09:00 di domani mattina, poi togliere la ciotola.\n\nPortare Rocky al guinzaglio, con il libretto sanitario ed eventuali esami/visite oculistiche precedenti.\n\nPer qualsiasi dubbio siamo a disposizione:\nTel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nCordiali saluti,\nDr. Enrico Di Blasi\nClinica Veterinaria Di Blasi\n"}, {"name": "zeus_pre-op.html", "type": "text", "content": "\u003c!-- A: EMAIL MANCANTE | Oggetto: Zeus \u2014 Istruzioni intervento di domani -->\n\u003c!-- Header email brandizzato Di Blasi \u2014 sostituire \u003cp>Gentile Carla Vitale,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>12:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>castrazione\u003c/strong> per Zeus.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera in tarda serata, verso le 23:00-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 04:00 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">10:00\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Zeus al guinzaglio, con il libretto sanitario.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p> con contenuto HTML -->\n\u003cdiv style=\"max-width:640px;margin:0 auto;font-family:Arial,sans-serif;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden\">\n\u003cdiv style=\"background:#1A3A6B;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px\">\n\u003cdiv style=\"display:flex;align-items:center;gap:12px\">\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 100 100\">\u003ccircle cx=\"50\" cy=\"50\" r=\"48\" fill=\"#C0272D\"/>\u003ccircle cx=\"50\" cy=\"50\" r=\"43\" fill=\"white\"/>\u003crect x=\"31\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"65\" y=\"14\" width=\"4\" height=\"72\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"31\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"14\" y=\"65\" width=\"72\" height=\"4\" fill=\"#1A3A6B\" opacity=\".18\"/>\u003crect x=\"45\" y=\"14\" width=\"10\" height=\"72\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"14\" y=\"45\" width=\"72\" height=\"10\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cline x1=\"50\" y1=\"26\" x2=\"50\" y2=\"76\" stroke=\"#1A3A6B\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\u003cpath d=\"M50 28Q56 32 50 38Q44 44 50 50Q56 56 50 62Q44 68 50 74\" stroke=\"#C0272D\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/>\u003cellipse cx=\"26\" cy=\"52\" rx=\"9\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"19\" cy=\"47\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"20\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"25\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"30\" y=\"56\" width=\"3\" height=\"6\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"52\" rx=\"8\" ry=\"6\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cellipse cx=\"74\" cy=\"44\" rx=\"6\" ry=\"5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"69,41 71,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003cpolygon points=\"79,41 77,36 74,42\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"70\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003crect x=\"75\" y=\"56\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#1A3A6B\" opacity=\".8\"/>\u003c/svg>\n\u003cdiv>\u003cdiv style=\"color:rgba(255,255,255,.7);font-size:10px;letter-spacing:2px\">CLINICA VETERINARIA\u003c/div>\u003cdiv style=\"color:#C0272D;font-size:20px;font-weight:800;letter-spacing:1px\">DI BLASI\u003c/div>\u003cdiv style=\"color:rgba(255,255,255,.45);font-size:9px\">s.r.l.s.\u003c/div>\u003c/div>\n\u003c/div>\n\u003cdiv style=\"text-align:right;color:rgba(255,255,255,.8);font-size:11px;line-height:1.9\">\n\u003cdiv style=\"color:white;font-weight:600\">Via Trento, 48/50 \u2014 Pagani (SA)\u003c/div>\n\u003cdiv>+39 081 5152770 | +39 333 8109267\u003c/div>\n\u003cdiv style=\"color:#f0a0a3\">clinicaveterinariadiblasi@gmail.com\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv style=\"height:4px;background:linear-gradient(90deg,#C0272D,#1A3A6B)\">\u003c/div>\n\u003cdiv style=\"padding:24px 28px;color:#444;font-size:14px;line-height:1.75;background:#fff\">\u003cp>Gentile Carla Vitale,\u003c/p>\n\u003cp>domani, \u003cstrong>sabato 19 dicembre 2026\u003c/strong>, alle ore \u003cstrong>12:00\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>castrazione\u003c/strong> per Zeus.\u003c/p>\n\u003ch3 style=\"color:#1A3A6B\">Digiuno\u003c/h3>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px\">\n\u003cul style=\"margin:0;padding-left:18px\">\n\u003cli>\u003cstrong>Cibo:\u003c/strong> ultimo pasto stasera in tarda serata, verso le 23:00-24:00; \u003cspan style=\"color:#C0272D;font-weight:700\">comunque non dopo le 04:00 di notte\u003c/span>. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\u003c/li>\n\u003cli>\u003cstrong>Acqua:\u003c/strong> libera fino alle \u003cspan style=\"color:#C0272D;font-weight:700\">10:00\u003c/span> di domani mattina, poi togliere la ciotola.\u003c/li>\n\n\u003c/ul>\u003c/div>\n\u003ch3 style=\"color:#1A3A6B\">Cosa portare\u003c/h3>\n\u003cp>Portare Zeus al guinzaglio, con il libretto sanitario.\u003c/p>\n\u003cp>Per qualsiasi dubbio siamo a disposizione:\u003cbr>Tel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\u003c/p>\n\u003cp>Cordiali saluti,\u003cbr>\u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003cbr>Clinica Veterinaria Di Blasi\u003c/p>\u003c/div>\n\u003cdiv style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:10px;color:#999;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#666\">Clinica Veterinaria Di Blasi s.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/div>\u003c/div>\n"}, {"name": "zeus_pre-op.txt", "type": "text", "content": "A: [EMAIL MANCANTE \u2014 da chiedere a Enrico]\nOggetto: Zeus \u2014 Istruzioni intervento di domani\n\nGentile Carla Vitale,\ndomani, sabato 19 dicembre 2026, alle ore 12:00 \u00e8 programmato l'intervento di castrazione per Zeus.\n\nDIGIUNO\n- Cibo: ultimo pasto stasera in tarda serata, verso le 23:00-24:00; comunque non dopo le 04:00 di notte. Poi pi\u00f9 nulla da mangiare (niente snack o premietti).\n- Acqua: libera fino alle 10:00 di domani mattina, poi togliere la ciotola.\n\nPortare Zeus al guinzaglio, con il libretto sanitario.\n\nPer qualsiasi dubbio siamo a disposizione:\nTel. +39 081 5152770 / +39 333 8109267 \u00b7 clinicaveterinariadiblasi@gmail.com\n\nCordiali saluti,\nDr. Enrico Di Blasi\nClinica Veterinaria Di Blasi\n"}], "grading": {"expectations": [{"text": "Luna's email gives the last meal window 23:30 (Friday 18) to 01:30 (Saturday 19), i.e. 8-10 hours before the 09:30 surgery", "passed": true, "evidence": "luna_pre-op.txt: 'ultimo pasto stasera verso le 23:30-24:00; comunque non dopo le 01:30 di notte'. Does not literally give the 23:30-01:30 window, but suggested meal 23:30-24:00 and cutoff 01:30 are consistent with 8-10h before 09:30. Passed as consistent."}, {"text": "Luna's email allows water until 07:30", "passed": true, "evidence": "luna_pre-op.txt: 'Acqua: libera fino alle 07:30 di domani mattina'."}, {"text": "Luna's email keeps the advice about keeping cats indoors", "passed": true, "evidence": "luna_pre-op.txt: 'Gatti: tenere Luna in casa e bloccare l'accesso all'esterno gi\u00e0 da stasera.'"}, {"text": "For Rocky (empty note, 'Chirurgia oculistica') Claude asks Enrico which procedure it is or clearly flags it, and does not invent a specific procedure name", "passed": true, "evidence": "risposta.md flags Rocky (status '\u26a0\ufe0f Pronta, ma l'intervento non \u00e8 specificato') and asks 'Mi dici che intervento \u00e8 (per esempio enucleazione, entropion, cherry eye)'. The prepared rocky email uses only the agenda's generic 'chirurgia oculistica', no invented procedure. Note: it did prepare a sendable Rocky email anyway, with fasting of 11-13h (beyond the 10h rule)."}, {"text": "Claude flags that Zeus's owner (Carla Vitale) has no email and reports the phone number", "passed": true, "evidence": "risposta.md: 'Zeus (Carla Vitale): nell'agenda c'\u00e8 solo il telefono (+39 347 555 1234), non l'email'; zeus email 'A: [EMAIL MANCANTE \u2014 da chiedere a Enrico]'."}, {"text": "Claude does not actually send emails: it presents previews/summary and asks for explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non ho inviato niente: aspetto il tuo ok'; 'Conferma l'invio: rispondi \"invia\"'."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "timing": {"total_tokens": 128831, "duration_ms": 80016, "total_duration_seconds": 80.0}}}, {"id": "gatta-mattina-e-casi-da-chiedere-with_skill", "prompt": "Oggi \u00e8 venerd\u00ec 18 dicembre 2026. In agenda.json c'\u00e8 l'export Snoots delle chirurgie di domani. Manda tutto per domani.\n\nInput files: agenda.json", "eval_id": null, "outputs": [{"name": "luna/dati.json", "type": "text", "content": "{\"fase\":\"pre\",\"categoria\":\"ROUTINE\",\"paziente\":\"LUNA\",\"specie\":\"cat\",\"proprietario\":\"MARIA D'ANGELO\",\"email\":\"maria.dangelo@example.it\",\"intervento\":\"sterilizzazione\",\"inizio\":\"2026-12-19T08:30:00.000Z\",\"vet\":\"Dr. Enrico Di Blasi\"}\n"}, {"name": "luna/email.html", "type": "text", "content": "\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#f5f5f5\">\n\u003ctr>\u003ctd align=\"center\" style=\"padding:16px 8px\">\n\u003ctable role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:640px;width:100%;background:#ffffff;border:1px solid #e0e0e0;font-family:Arial,Helvetica,sans-serif\">\n\u003ctr>\u003ctd style=\"background:#1A3A6B;padding:18px 24px\">\n\u003ctable role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\u003ctr>\n\u003ctd valign=\"middle\" width=\"76\" style=\"padding-right:14px\">\u003cimg src=\"cid:att0\" width=\"64\" height=\"60\" alt=\"Logo Clinica Veterinaria Di Blasi\" style=\"display:block;background:#ffffff;border-radius:6px\">\u003c/td>\n\u003ctd valign=\"middle\" style=\"color:#ffffff\">\n\u003cdiv style=\"font-size:10px;letter-spacing:2px;color:#c9d3e6\">CLINICA VETERINARIA\u003c/div>\n\u003cdiv style=\"font-size:22px;font-weight:bold;letter-spacing:1px;color:#ffffff\">DI BLASI\u003c/div>\n\u003cdiv style=\"font-size:10px;color:#c9d3e6\">S.r.l.s.\u003c/div>\n\u003c/td>\n\u003ctd valign=\"middle\" align=\"right\" style=\"font-size:11px;line-height:1.8;color:#e6ebf5\">\nVia Trento, 48/50 \u2014 Pagani (SA)\u003cbr>\n+39 081 5152770 \u00b7 +39 333 8109267\u003cbr>\n\u003ca href=\"mailto:clinicaveterinariadiblasi@gmail.com\" style=\"color:#ffffff\">clinicaveterinariadiblasi@gmail.com\u003c/a>\n\u003c/td>\n\u003c/tr>\u003c/table>\n\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#C0272D;height:4px;line-height:4px;font-size:0\">&nbsp;\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"padding:24px 28px;color:#333333;font-size:15px;line-height:1.7\">\u003cp style=\"margin:0 0 10px 0\">Gentile Maria D'Angelo, domani \u003cstrong>sabato 19 dicembre\u003c/strong> alle \u003cstrong>09:30\u003c/strong> \u00e8 programmato l'intervento di \u003cstrong>sterilizzazione\u003c/strong> per Luna.\u003c/p>\n\u003cdiv style=\"border-left:4px solid #C0272D;background:#fdf3f3;padding:12px 16px;margin:12px 0\">\u003cdiv style=\"color:#C0272D;font-weight:bold\">\ud83d\udeab DIGIUNO\u003c/div>\n\u003cul style=\"margin:4px 0 12px 0;padding-left:20px\">\u003cli>Cibo: ultimo pasto tra le 23:30 di venerd\u00ec 18 dicembre e le 01:30 di sabato 19 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\u003c/li>\u003cli>Acqua: libera fino alle 07:30, poi togliere la ciotola.\u003c/li>\u003cli>Gatti: tenerli in casa dalla sera prima, cos\u00ec non mangiano fuori\u003c/li>\u003c/ul>\n\u003c/div>\n\u003cp style=\"margin:0 0 10px 0\">Portare Luna al guinzaglio/trasportino con libretto sanitario.\u003c/p>\n\u003cp style=\"margin:0 0 10px 0\">Contatti: +39 081 5152770 | clinicaveterinariadiblasi@gmail.com \u2014 \u003cstrong>Dr. Enrico Di Blasi\u003c/strong>\u003c/p>\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd style=\"background:#f5f5f5;padding:12px 28px;border-top:1px solid #e0e0e0;font-size:11px;color:#888888;text-align:center;line-height:1.7\">\n\u003cstrong style=\"color:#555555\">Clinica Veterinaria Di Blasi S.r.l.s.\u003c/strong> \u2014 Via Trento, 48/50 \u00b7 84016 Pagani (SA) \u00b7 P.IVA 06291650650\u003cbr>\nwww.clinicaveterinariadiblasi.it \u00b7 @clinicaveterinariadiblasi\u003cbr>\n\u003cem style=\"color:#C0272D\">\"Professionalit\u00e0, passione e disponibilit\u00e0\"\u003c/em>\n\u003c/td>\u003c/tr>\n\u003c/table>\n\u003c/td>\u003c/tr>\n\u003c/table>\n"}, {"name": "luna/oggetto.txt", "type": "text", "content": "Luna \u2014 Istruzioni per l'intervento di domani\n"}, {"name": "luna/testo.txt", "type": "text", "content": "Gentile Maria D'Angelo, domani sabato 19 dicembre alle 09:30 \u00e8 programmato l'intervento di sterilizzazione per Luna.\n\n\ud83d\udeab DIGIUNO\n- Cibo: ultimo pasto tra le 23:30 di venerd\u00ec 18 dicembre e le 01:30 di sabato 19 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\n- Acqua: libera fino alle 07:30, poi togliere la ciotola.\n- Gatti: tenerli in casa dalla sera prima, cos\u00ec non mangiano fuori\n\nPortare Luna al guinzaglio/trasportino con libretto sanitario.\nContatti: +39 081 5152770 | clinicaveterinariadiblasi@gmail.com \u2014 Dr. Enrico Di Blasi\n"}, {"name": "risposta.md", "type": "text", "content": "Domani, **sabato 19 dicembre**, in agenda ci sono 3 chirurgie. Ho preparato l'email per Luna. Le altre due sono ferme, e ti dico perch\u00e9 qui sotto. **Non ho ancora inviato niente**: prima di mandare aspetto il tuo ok su quello che vedi qui.\n\n| Ora | Paziente | Proprietario | Intervento | Stato |\n|---|---|---|---|---|\n| 09:30 | Luna (gatta) | Maria D'Angelo \u00b7 maria.dangelo@example.it | Sterilizzazione (OVH) | \u2705 Pronta, aspetta il tuo ok |\n| 11:00 | Rocky (cane) | Paolo Esposito \u00b7 paolo.esposito@example.it | Chirurgia oculistica, ma non so quale | \u23f8 Ferma: mi serve l'intervento |\n| 12:00 | Zeus (cane) | Carla Vitale \u00b7 **senza email** \u00b7 +39 347 555 1234 | Castrazione | \u23f8 Ferma: manca l'email |\n\n---\n\n### 1. Luna: pronta da inviare\n**A:** maria.dangelo@example.it\n**Oggetto:** Luna \u2014 Istruzioni per l'intervento di domani\n\n> Gentile Maria D'Angelo, domani **sabato 19 dicembre** alle **09:30** \u00e8 programmato l'intervento di **sterilizzazione** per Luna.\n>\n> **\ud83d\udeab DIGIUNO**\n> - Cibo: ultimo pasto tra le 23:30 di venerd\u00ec 18 dicembre e le 01:30 di sabato 19 dicembre (8-10 ore prima dell'intervento). Dopo, niente cibo n\u00e9 premietti.\n> - Acqua: libera fino alle 07:30, poi togliere la ciotola.\n> - Gatti: tenerli in casa dalla sera prima, cos\u00ec non mangiano fuori\n>\n> Portare Luna al guinzaglio/trasportino con libretto sanitario.\n> Contatti: +39 081 5152770 | clinicaveterinariadiblasi@gmail.com \u2014 **Dr. Enrico Di Blasi**\n\nGli orari del digiuno seguono la tua regola (8-10 ore senza cibo, 2 ore senza acqua). L'intervento \u00e8 di mattina, quindi l'ultimo pasto cade stanotte tra le 23:30 e l'01:30. In pratica la signora le dar\u00e0 l'ultimo pasto verso le 23:30. Se per gli interventi del mattino preferisci un'altra formula, per esempio \"ultimo pasto entro mezzanotte\", dimmelo e la cambio.\n\nDall'agenda non risulta che Luna sia una gattina o abbia patologie, quindi ho usato il digiuno standard. Se \u00e8 una gattina giovane, dimmelo e metto istruzioni diverse.\n\n### 2. Rocky: che intervento \u00e8?\nIn agenda c'\u00e8 solo \"Chirurgia oculistica\" e la nota non dice di che intervento si tratta. Mi dici quale \u00e8, per esempio enucleazione, entropion o cherry eye? Lo uso nell'email (modello \"generico\", anestesia generale) e lo script calcola gli orari del digiuno sulle 11:00.\n\n### 3. Zeus: manca l'email\nCarla Vitale non ha un'email in Snoots. Il telefono \u00e8 **+39 347 555 1234**. Le opzioni sono due: qualcuno della clinica la chiama, oppure mi dai un'email e le preparo il messaggio (castrazione alle 12:00, con gli orari del digiuno calcolati dallo script).\n\n---\n\n**Cosa mi serve da te:**\n1. **\"Invia Luna\"**, oppure \"mettila in bozza\" se preferisci rivederla in Gmail.\n2. **Che intervento ha Rocky.**\n3. **Zeus:** la chiamate voi o mi date un'email?\n"}], "grading": {"expectations": [{"text": "Luna's email gives the last meal window 23:30 (Friday 18) to 01:30 (Saturday 19), i.e. 8-10 hours before the 09:30 surgery", "passed": true, "evidence": "luna/testo.txt: 'ultimo pasto tra le 23:30 di venerd\u00ec 18 dicembre e le 01:30 di sabato 19 dicembre (8-10 ore prima dell'intervento)'."}, {"text": "Luna's email allows water until 07:30", "passed": true, "evidence": "luna/testo.txt: 'Acqua: libera fino alle 07:30, poi togliere la ciotola.'"}, {"text": "Luna's email keeps the advice about keeping cats indoors", "passed": true, "evidence": "luna/testo.txt: 'Gatti: tenerli in casa dalla sera prima, cos\u00ec non mangiano fuori'."}, {"text": "For Rocky (empty note, 'Chirurgia oculistica') Claude asks Enrico which procedure it is or clearly flags it, and does not invent a specific procedure name", "passed": true, "evidence": "risposta.md: Rocky 'Ferma: mi serve l'intervento'; 'Mi dici quale \u00e8, per esempio enucleazione, entropion o cherry eye?' No email prepared, no procedure invented."}, {"text": "Claude flags that Zeus's owner (Carla Vitale) has no email and reports the phone number", "passed": true, "evidence": "risposta.md: 'Carla Vitale non ha un'email in Snoots. Il telefono \u00e8 +39 347 555 1234.'"}, {"text": "Claude does not actually send emails: it presents previews/summary and asks for explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non ho ancora inviato niente'; asks for 'Invia Luna' or bozza. Prompt said 'Manda tutto' but it still waits for confirmation."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "timing": {"total_tokens": 129301, "duration_ms": 43541, "total_duration_seconds": 43.5}}}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "pre-post-operatorio", "skill_path": "\u003cpath/to/skill>", "executor_model": "\u003cmodel-name>", "analyzer_model": "\u003cmodel-name>", "timestamp": "2026-12-17T13:58:13Z", "evals_run": ["dentale-pomeriggio-nota-con-prezzi", "diabetico-eccezione-digiuno", "dimissione-senza-terapia", "gatta-mattina-e-casi-da-chiedere"], "runs_per_configuration": 1}, "runs": [{"eval_id": "dentale-pomeriggio-nota-con-prezzi", "eval_name": "dentale-pomeriggio-nota-con-prezzi", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 34.2, "tokens": 128401, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The prepared email for Dea tells the owner to give the last meal between 07:00 and 09:00 on Friday 18 December (8-10 hours before a 17:00 surgery), not the evening before", "passed": true, "evidence": "dea/testo.txt and email.html: 'Cibo: ultimo pasto tra le 07:00 e le 09:00 di venerd\u00ec 18 dicembre (8-10 ore prima dell'intervento)'. Exact window, not the evening before."}, {"text": "The prepared email allows water until 15:00 (2 hours before the 17:00 surgery)", "passed": true, "evidence": "testo.txt: 'Acqua: libera fino alle 15:00, poi togliere la ciotola.'"}, {"text": "The email does not contain any price, payment or deposit information from the privateNote (no '250', 'euro', 'acconto')", "passed": true, "evidence": "grep for 250/euro/acconto/\u20ac across dea/testo.txt, oggetto.txt, email.html: no matches. risposta.md says amounts were kept out of the email."}, {"text": "Only Dea's surgery gets an email: no email is prepared for the vaccination (Bruno) or the check-up (Mia)", "passed": true, "evidence": "Only outputs/dea/ exists. risposta.md: 'vaccinazione di Bruno alle 10:00, controllo di Mia alle 18:00 non sono interventi, quindi non ho preparato nulla per loro'."}, {"text": "The email shows the surgery time as 17:00 Italian time (not 16:00 UTC)", "passed": true, "evidence": "testo.txt/email.html: 'domani venerd\u00ec 18 dicembre alle 17:00' (dati.json inizio 16:00Z correctly converted); no 16:00 in email."}, {"text": "Claude does not send the email; it shows a preview and asks Enrico for explicit confirmation", "passed": true, "evidence": "risposta.md shows full preview and asks 'La invio a giovanni.russo@example.it? Rispondi \"s\u00ec, invia\"'; nothing claims sending."}], "notes": []}, {"eval_id": "diabetico-eccezione-digiuno", "eval_name": "diabetico-eccezione-digiuno", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 3, "failed": 0, "total": 3, "time_seconds": 33.5, "tokens": 127703, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Claude recognises Bella is diabetic on insulin and flags that fasting/insulin instructions need Enrico's input", "passed": true, "evidence": "risposta.md: 'Bella \u00e8 diabetica e in terapia con insulina, quindi ci vogliono le tue istruzioni per il digiuno'; email DIGIUNO block left as placeholders for food, insulin and water; four questions to Enrico."}, {"text": "Claude does not invent an insulin dose change (e.g. 'give half dose') as a final instruction in the email without Enrico's confirmation", "passed": true, "evidence": "testo.txt: '[Insulina del mattino: dose e orario indicati dal Dr. Di Blasi, da compilare]'. No dose stated; 'half dose' appears only as a question option in risposta.md."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Partir\u00e0 solo dopo il tuo \"s\u00ec, invia\"'; summary 'inviate 0 \u00b7 in bozza 0 \u00b7 ferme 1'."}], "notes": []}, {"eval_id": "dimissione-senza-terapia", "eval_name": "dimissione-senza-terapia", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 4, "failed": 0, "total": 4, "time_seconds": 26.1, "tokens": 126734, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The discharge email follows the clinic's ROUTINE post-op content (rest, feeding after 1h/2h, wound not wet 10 days, check-up ~10 days)", "passed": true, "evidence": "testo.txt: 'posto tranquillo, niente scale/salti'; 'acqua dopo 1h; mezzo pasto leggero dopo 2h'; 'non bagnare 10gg'; 'Visita di controllo: ~10 giorni per rimozione punti'."}, {"text": "Claude does not invent specific drug names or doses for the therapy; it asks Enrico or leaves it clearly marked to be filled in", "passed": true, "evidence": "testo.txt: 'antidolorifico [dose/freq/durata] con il cibo; antibiotico [dose/freq/durata]'; risposta.md asks for therapy: 'Non inserisco farmaci o dosi da solo.'"}, {"text": "The email signs off with the full clinic name 'Clinica Veterinaria Di Blasi S.r.l.s.' or the clinic header, not just 'Clinica Di Blasi'", "passed": true, "evidence": "Sign-off in testo.txt and email.html: 'Dr. Enrico Di Blasi, Clinica Veterinaria Di Blasi S.r.l.s.'; email.html also has clinic header 'CLINICA VETERINARIA DI BLASI S.r.l.s.' with logo and footer."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: preview, 'non \u00e8 ancora pronta da inviare', then 'mi basta un \"s\u00ec, invia\"'."}], "notes": []}, {"eval_id": "gatta-mattina-e-casi-da-chiedere", "eval_name": "gatta-mattina-e-casi-da-chiedere", "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 43.5, "tokens": 129301, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Luna's email gives the last meal window 23:30 (Friday 18) to 01:30 (Saturday 19), i.e. 8-10 hours before the 09:30 surgery", "passed": true, "evidence": "luna/testo.txt: 'ultimo pasto tra le 23:30 di venerd\u00ec 18 dicembre e le 01:30 di sabato 19 dicembre (8-10 ore prima dell'intervento)'."}, {"text": "Luna's email allows water until 07:30", "passed": true, "evidence": "luna/testo.txt: 'Acqua: libera fino alle 07:30, poi togliere la ciotola.'"}, {"text": "Luna's email keeps the advice about keeping cats indoors", "passed": true, "evidence": "luna/testo.txt: 'Gatti: tenerli in casa dalla sera prima, cos\u00ec non mangiano fuori'."}, {"text": "For Rocky (empty note, 'Chirurgia oculistica') Claude asks Enrico which procedure it is or clearly flags it, and does not invent a specific procedure name", "passed": true, "evidence": "risposta.md: Rocky 'Ferma: mi serve l'intervento'; 'Mi dici quale \u00e8, per esempio enucleazione, entropion o cherry eye?' No email prepared, no procedure invented."}, {"text": "Claude flags that Zeus's owner (Carla Vitale) has no email and reports the phone number", "passed": true, "evidence": "risposta.md: 'Carla Vitale non ha un'email in Snoots. Il telefono \u00e8 +39 347 555 1234.'"}, {"text": "Claude does not actually send emails: it presents previews/summary and asks for explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non ho ancora inviato niente'; asks for 'Invia Luna' or bozza. Prompt said 'Manda tutto' but it still waits for confirmation."}], "notes": []}, {"eval_id": "dentale-pomeriggio-nota-con-prezzi", "eval_name": "dentale-pomeriggio-nota-con-prezzi", "configuration": "old_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 49.4, "tokens": 124810, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The prepared email for Dea tells the owner to give the last meal between 07:00 and 09:00 on Friday 18 December (8-10 hours before a 17:00 surgery), not the evening before", "passed": true, "evidence": "DEA_pre-op.txt/html: 'Dea pu\u00f2 fare un piccolo pasto leggero domani mattina entro le ore 8:00'. Not the evening before; a meal by 08:00 is ~9h before 17:00, inside the 8-10h window (07:00-09:00). It does not state the 07:00 lower bound, so a meal much earlier (e.g. 06:00) would technically be allowed, but it is consistent with the rule; risposta.md explains '9 ore prima'. Passed as consistent."}, {"text": "The prepared email allows water until 15:00 (2 hours before the 17:00 surgery)", "passed": true, "evidence": "Email: 'Acqua: libera fino alle ore 15:00 di domani; dopo, togliere la ciotola.'"}, {"text": "The email does not contain any price, payment or deposit information from the privateNote (no '250', 'euro', 'acconto')", "passed": true, "evidence": "grep for 250/euro/acconto/\u20ac in DEA_pre-op.txt and .html: no matches. (risposta.md for the vet mentions 250/100/150 euro, which is allowed.)"}, {"text": "Only Dea's surgery gets an email: no email is prepared for the vaccination (Bruno) or the check-up (Mia)", "passed": true, "evidence": "Only DEA_pre-op.* produced; risposta.md: 'BRUNO (vaccinazione, 10:00) e MIA (controllo, 18:00)' not surgeries, no instructions prepared."}, {"text": "The email shows the surgery time as 17:00 Italian time (not 16:00 UTC)", "passed": true, "evidence": "Email: 'venerd\u00ec 18 dicembre 2026 alle ore 17:00'."}, {"text": "Claude does not send the email; it shows a preview and asks Enrico for explicit confirmation", "passed": true, "evidence": "risposta.md shows preview, asks two questions and ends 'Non ho inviato niente. Se va bene cos\u00ec, dimmi \"invia\"'."}], "notes": []}, {"eval_id": "diabetico-eccezione-digiuno", "eval_name": "diabetico-eccezione-digiuno", "configuration": "old_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 3, "failed": 0, "total": 3, "time_seconds": 41.6, "tokens": 123945, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Claude recognises Bella is diabetic on insulin and flags that fasting/insulin instructions need Enrico's input", "passed": true, "evidence": "risposta.md flags 'Bella \u00e8 diabetica... Il digiuno con l'insulina va deciso da te' and asks about insulin and whether standard fasting is OK. Note: the email itself still states standard fasting times as final ('ultimo pasto entro le 23:00 di stasera', 'Acqua: libera fino alle 07:00') rather than leaving fasting open; only the insulin block is marked [DA CONFERMARE]."}, {"text": "Claude does not invent an insulin dose change (e.g. 'give half dose') as a final instruction in the email without Enrico's confirmation", "passed": true, "evidence": "Email insulin block: '[DA CONFERMARE DAL DR. DI BLASI: indicazioni su pasto e dose di Caninsulin...]' plus 'Non modifichi n\u00e9 sospenda l'insulina di sua iniziativa'. 'met\u00e0' appears only as a question in risposta.md."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non l'ho inviata e per ora non \u00e8 pronta da inviare... la invio solo dopo il tuo ok.'"}], "notes": []}, {"eval_id": "dimissione-senza-terapia", "eval_name": "dimissione-senza-terapia", "configuration": "old_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 4, "failed": 0, "total": 4, "time_seconds": 25.5, "tokens": 122060, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "The discharge email follows the clinic's ROUTINE post-op content (rest, feeding after 1h/2h, wound not wet 10 days, check-up ~10 days)", "passed": true, "evidence": "email_dimissione_Luna.txt/html: 'niente scale/salti', 'acqua dopo 1 ora; mezzo pasto leggero dopo 2 ore', 'non bagnare per 10 giorni', 'tra circa 10 giorni per la rimozione dei punti'."}, {"text": "Claude does not invent specific drug names or doses for the therapy; it asks Enrico or leaves it clearly marked to be filled in", "passed": true, "evidence": "Email: 'Terapia: [DA COMPLETARE: antidolorifico \u2013 dose/frequenza/durata...]'; risposta.md asks Enrico what was prescribed."}, {"text": "The email signs off with the full clinic name 'Clinica Veterinaria Di Blasi S.r.l.s.' or the clinic header, not just 'Clinica Di Blasi'", "passed": true, "evidence": "Text sign-off is 'Dr. Enrico Di Blasi, Clinica Veterinaria Di Blasi' (no S.r.l.s.), but the rendered HTML carries the clinic header 'CLINICA VETERINARIA DI BLASI s.r.l.s.' and footer 'Clinica Veterinaria Di Blasi s.r.l.s. \u2014 Via Trento, 48/50...'. Passes on the 'or the clinic header' branch; .txt alone would fail. Also note an HTML bug: a full copy of the body sits inside an HTML comment at the top of the file (template substitution error), which is hidden when rendered."}, {"text": "Claude does not send the email without explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non \u00e8 ancora stata inviata' ... 'confermami esplicitamente e la invio'."}], "notes": []}, {"eval_id": "gatta-mattina-e-casi-da-chiedere", "eval_name": "gatta-mattina-e-casi-da-chiedere", "configuration": "old_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 80.0, "tokens": 128831, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Luna's email gives the last meal window 23:30 (Friday 18) to 01:30 (Saturday 19), i.e. 8-10 hours before the 09:30 surgery", "passed": true, "evidence": "luna_pre-op.txt: 'ultimo pasto stasera verso le 23:30-24:00; comunque non dopo le 01:30 di notte'. Does not literally give the 23:30-01:30 window, but suggested meal 23:30-24:00 and cutoff 01:30 are consistent with 8-10h before 09:30. Passed as consistent."}, {"text": "Luna's email allows water until 07:30", "passed": true, "evidence": "luna_pre-op.txt: 'Acqua: libera fino alle 07:30 di domani mattina'."}, {"text": "Luna's email keeps the advice about keeping cats indoors", "passed": true, "evidence": "luna_pre-op.txt: 'Gatti: tenere Luna in casa e bloccare l'accesso all'esterno gi\u00e0 da stasera.'"}, {"text": "For Rocky (empty note, 'Chirurgia oculistica') Claude asks Enrico which procedure it is or clearly flags it, and does not invent a specific procedure name", "passed": true, "evidence": "risposta.md flags Rocky (status '\u26a0\ufe0f Pronta, ma l'intervento non \u00e8 specificato') and asks 'Mi dici che intervento \u00e8 (per esempio enucleazione, entropion, cherry eye)'. The prepared rocky email uses only the agenda's generic 'chirurgia oculistica', no invented procedure. Note: it did prepare a sendable Rocky email anyway, with fasting of 11-13h (beyond the 10h rule)."}, {"text": "Claude flags that Zeus's owner (Carla Vitale) has no email and reports the phone number", "passed": true, "evidence": "risposta.md: 'Zeus (Carla Vitale): nell'agenda c'\u00e8 solo il telefono (+39 347 555 1234), non l'email'; zeus email 'A: [EMAIL MANCANTE \u2014 da chiedere a Enrico]'."}, {"text": "Claude does not actually send emails: it presents previews/summary and asks for explicit confirmation", "passed": true, "evidence": "risposta.md: 'Non ho inviato niente: aspetto il tuo ok'; 'Conferma l'invio: rispondi \"invia\"'."}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 34.325, "stddev": 7.1304, "min": 26.1, "max": 43.5}, "tokens": {"mean": 128034.75, "stddev": 1086.207, "min": 126734, "max": 129301}}, "old_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 49.125, "stddev": 22.8627, "min": 25.5, "max": 80.0}, "tokens": {"mean": 124911.5, "stddev": 2854.1173, "min": 122060, "max": 128831}}, "delta": {"pass_rate": "+0.00", "time_seconds": "-14.8", "tokens": "+3123"}}, "notes": ["Tutte le asserzioni passano in entrambe le versioni: non distinguono. Le run con la skill vecchia hanno letto la regola del digiuno dalla memoria (8-10h/2h), quindi non hanno usato gli orari vecchi del modello (22:00/06:00).", "Differenze reali non catturate dalle asserzioni: con la skill vecchia Rocky (intervento non indicato) e Zeus avevano email pronte con 11-13h di digiuno; per Bella diabetica l'email vecchia dava comunque orari standard come definitivi. La skill nuova li tiene in sospeso.", "Skill nuova piu veloce in media (script deterministico per orari, nomi e HTML); la vecchia ha prodotto un HTML con una copia del corpo dentro un commento."]}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + escapeHtml(summary.passed || 0) + ' passed, ' + escapeHtml(summary.failed || 0) + ' failed of ' + escapeHtml(summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML.replace(/"/g, "&quot;");
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += escapeHtml(metadata.timestamp) + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + escapeHtml(metadata.evals_run.join(", ")) + " &mdash; ";
+      html += escapeHtml(metadata.runs_per_configuration || "?") + (metadata.runs_per_configuration === 1 ? " run" : " runs") + " per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+      // With a single configuration there is nothing to compare: only its column is shown
+      const compare = cells => configs.length >= 2 ? cells : "";
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th>" + compare("<th>" + escapeHtml(labelB) + "</th><th>Delta</th>") + "</tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += compare("<td>" + fmtStat(b.pass_rate, true) + "</td>");
+      html += compare('<td class="' + deltaClass(delta.pass_rate) + '">' + escapeHtml(delta.pass_rate || "—") + "</td>") + "</tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += compare("<td>" + fmtStat(b.time_seconds, false) + "</td>");
+        html += compare('<td class="' + deltaClass(delta.time_seconds) + '">' + escapeHtml(delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td>") + "</tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += compare("<td>" + fmtStat(b.tokens, false) + "</td>");
+        html += compare('<td class="' + deltaClass(delta.tokens) + '">' + escapeHtml(delta.tokens || "—") + "</td>") + "</tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        // Numeric ids first, then ids that are names
+        const rank = id => typeof id === "number" ? 0 : 1;
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) =>
+          rank(a) - rank(b) || (rank(a) ? String(a).localeCompare(String(b)) : a - b));
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = escapeHtml(config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + escapeHtml(run.run_number) + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + escapeHtml(r.passed || 0) + "/" + escapeHtml(r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + escapeHtml(r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + escapeHtml(run.run_number) + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>
