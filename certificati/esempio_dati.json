@@ -1,0 +1,39 @@
+{
+  "data_rilascio": "17 dicembre 2026",
+  "animale": {
+    "nome": "Fido",
+    "specie": "Cane",
+    "razza": "Meticcio",
+    "sesso": "Maschio",
+    "mantello": "Nero",
+    "taglia": "Media",
+    "data_nascita": "01/01/2018",
+    "microchip": "380260000000000",
+    "descrizione_breve": "cane meticcio, maschio"
+  },
+  "proprietario": {
+    "titolo": "del Sig.",
+    "nome": "Rossi Mario",
+    "nascita": "01/01/1970 — Pagani",
+    "residenza": "Via Esempio 1 — Pagani",
+    "codice_fiscale": "RSSMRA70A01G230X",
+    "telefono": "333 0000000"
+  },
+  "decesso": {
+    "verbo": "deceduto",
+    "quando": "in data 16/12/2026, nelle prime ore del mattino, approssimativamente alle ore 08:00",
+    "dove": "in Pagani (SA), presso il domicilio del proprietario"
+  },
+  "visita": {
+    "quando": "in data 16/12/2026, in mattinata",
+    "dove": "presso la Clinica Veterinaria Di Blasi S.r.l.s., Via Trento 48/50, Pagani (SA)"
+  },
+  "causa": "verosimilmente attribuibile ad arresto cardio-circolatorio",
+  "origine": "di origine naturale",
+  "reperti_negativi": [
+    "alcun segno riferibile ad avvelenamento o intossicazione;",
+    "alcun segno riferibile a patologie a carico dell'apparato gastroenterico;",
+    "alcun altro segno riconducibile a patologie in corso."
+  ],
+  "nota": "Non è stato eseguito esame necroscopico. La causa del decesso indicata è pertanto formulata sulla base del solo esame esterno post mortem e dell'assenza di rilievi patologici. Il presente certificato è rilasciato su richiesta del proprietario, ai fini della cancellazione dall'Anagrafe Canina Regionale e per gli usi consentiti dalla legge."
+}
