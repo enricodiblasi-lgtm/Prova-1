@@ -24,7 +24,7 @@ REGOLE COMUNI — Clinica Veterinaria Di Blasi S.r.l.s.
 - Fatturato = imponibile netto IVA ed ENPAV (rateable). Lordo→netto: dividi per 1,2444.
   Clienti = clienti distinti. Categorie: antiparassitari in Prevenzione, endoscopia in Diagnostica, ortopedia in Chirurgia.
 - Giorno o settimana senza vendite (chiusura, festivo): NON inviare nulla.
-- Email: HTML largo 640px, solo tabelle e stili inline, blu #1A3A6B dominante, rosso #C0272D solo per i cali, niente JS/SVG/immagini.
+- Email: HTML largo 640px, solo tabelle e stili inline, blu #1A3A6B dominante, rosso #C0272D solo per i cali, niente JS/SVG; unica immagine il logo della clinica.
 - Destinatario: SOLO enrico.diblasi@gmail.com. Mai altri.
 - Invio: Gmail (send_message, corpo HTML). Se Gmail non è disponibile: Brevo, nuovo template con mittente id 2 e templates_send_test_template agli stessi destinatari.
 - Se Snoots non risponde: manda una mail breve "Report non generato" con il messaggio d'errore e il consiglio di ricollegare il connettore Snoots MCP su claude.ai.
@@ -39,25 +39,10 @@ REGOLE COMUNI — Clinica Veterinaria Di Blasi S.r.l.s.
 ```
 [REGOLE COMUNI]
 
-Report serale unico di OGGI: una sola email che sostituisce KPI giornalieri, Giornale di Cassa e Analisi giornaliera.
-
-A. Dati e calcoli: segui la skill kpi-giornalieri-diblasi (passi 0-3) e, per i clienti, i calcoli della skill
-   analisi-giornaliera-diblasi (nuovi vs fidelizzati, valore medio per tipo di cliente, concentrazione sui top, specie).
-   Le chiamate Snoots comuni alle due skill si fanno UNA volta sola.
-B. Archivio Giornale di Cassa: aggiorna app/giornale-di-cassa.html con aggiorna_snapshot.py come nella routine
-   precedente (snapshot da FROM = primo giorno del mese precedente) e ripubblica la web app
-   https://claude.ai/artifact/YJmESTKCw9XadaPTMy5MJB con label "Archivio <OGGI>". Se fallisce, annota il motivo e prosegui.
-C. Email, in quest'ordine:
-   1. fatturato del giorno (netto, con lordo, ENPAV e IVA in piccolo), variazione vs stesso giorno della settimana scorsa e vs media 30 giorni;
-   2. 4 KPI: documenti, scontrino medio, clienti serviti, nuovi clienti;
-   3. incassato per metodo di pagamento e progressivo del mese vs stesso periodo del mese prima;
-   4. produzione reale e conti aperti (con anzianità);
-   5. centri di ricavo per macro-area e prime 5 prestazioni;
-   6. clienti: nuovi vs fidelizzati, valore medio, concentrazione, specie;
-   7. produzione per operatore (imponibile);
-   8. 3-5 insight e UNA sola azione;
-   9. pulsante "Apri il Giornale di Cassa"; in piccolo l'esito dell'aggiornamento dell'archivio.
-   Oggetto: "Report serale Di Blasi – <giorno settimana> <giorno> <mese> – Fatturato € <importo netto>".
+Usa la skill report-snoots-diblasi in modalità SERALE per OGGI.
+Una sola email (KPI del giorno + Giornale di Cassa + clienti) a enrico.diblasi@gmail.com,
+con aggiornamento dell'archivio e della web app Giornale di Cassa come dice la skill.
+Esecuzione automatica: invia senza chiedere conferma.
 ```
 
 ---
@@ -67,23 +52,9 @@ C. Email, in quest'ordine:
 ```
 [REGOLE COMUNI]
 
-Report settimanale unico della settimana IN CORSO, lunedì→OGGI (sabato). La settimana è completa: NON trattarla come parziale.
-Sostituisce Performance settimanale e Andamento settimanale clienti.
-
-A. Dati e calcoli: skill performance-settimanale-diblasi per i KPI della settimana e skill
-   andamento-settimanale-clienti-diblasi per il confronto tra i giorni (lun…sab). Chiamate Snoots comuni una volta sola.
-   Scarica TUTTE le pagine delle fatture, anche per le settimane di confronto.
-B. Produzione per collaboratore: nomi da search-members; per ognuno fatturato netto (search-sale-analytics groupBy member)
-   su settimana, settimana precedente e media delle 4 precedenti; documenti, scontrino, quota, giorni attivi;
-   appuntamenti assegnati (search-appointments per staffIds, esclusi FERIE/PERMESSO e Informatore scientifico)
-   e quanti appuntamenti non hanno un medico assegnato.
-C. Nuovi clienti (dati dall'11/09/2026): settimana vs stessi giorni della settimana prima, media delle 4 settimane complete
-   precedenti, mese in corso vs stessi giorni del mese prima, totale dall'11/09/2026; primi 5 comuni; nuovi animali per specie
-   (in italiano). Solo numeri aggregati. Pulsante "Apri la dashboard nuovi clienti" →
-   https://claude.ai/artifact/EnE7sDFAuXE8a85neD5xmu
-D. Email, in quest'ordine: KPI della settimana → giorni della settimana → centri di ricavo → conti aperti →
-   collaboratori → nuovi clienti → insight e UNA sola azione (clinica e collaboratori insieme). Sotto 30 KB.
-   Oggetto: "Report settimanale Di Blasi – <lun gg/mm> – <sab gg/mm/aaaa> – Fatturato € <importo netto>".
+Usa la skill report-snoots-diblasi in modalità SABATO per la settimana lunedì→OGGI.
+Una sola email (performance, giorni della settimana, collaboratori, nuovi clienti) a enrico.diblasi@gmail.com.
+Esecuzione automatica: invia senza chiedere conferma.
 ```
 
 ---
@@ -117,7 +88,8 @@ Il resto (genera_report.py, sequenza di sollecito, bozza con PDF allegato) invar
 
 ---
 
-## Prossimo passo (non ancora fatto)
+## Skill usata
 
-Una skill unica per le due mail (serale e sabato) con gli script in file, così le routine diventano di 5 righe e non
-si riscrive il codice a ogni esecuzione. Da fare con Skill Creator.
+Le routine 1 e 2 usano la skill **report-snoots-diblasi** (script in file, logo nell'intestazione).
+Sostituisce le skill kpi-giornalieri-diblasi, analisi-giornaliera-diblasi, performance-settimanale-diblasi
+e andamento-settimanale-clienti-diblasi, che si possono eliminare dopo averla installata.
