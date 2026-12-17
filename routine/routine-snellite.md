@@ -25,7 +25,7 @@ REGOLE COMUNI — Clinica Veterinaria Di Blasi S.r.l.s.
   Clienti = clienti distinti. Categorie: antiparassitari in Prevenzione, endoscopia in Diagnostica, ortopedia in Chirurgia.
 - Giorno o settimana senza vendite (chiusura, festivo): NON inviare nulla.
 - Email: HTML largo 640px, solo tabelle e stili inline, blu #1A3A6B dominante, rosso #C0272D solo per i cali, niente JS/SVG/immagini.
-- Destinatari: enrico.diblasi@gmail.com [, massimoserreri@gmail.com]. Mai altri.
+- Destinatario: SOLO enrico.diblasi@gmail.com. Mai altri.
 - Invio: Gmail (send_message, corpo HTML). Se Gmail non è disponibile: Brevo, nuovo template con mittente id 2 e templates_send_test_template agli stessi destinatari.
 - Se Snoots non risponde: manda una mail breve "Report non generato" con il messaggio d'errore e il consiglio di ricollegare il connettore Snoots MCP su claude.ai.
 - Non fare commit né push. Mai dati di clienti nei repository.
